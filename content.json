@@ -40112,64 +40112,186 @@
     "blocks": [
      {
       "t": "p",
-      "html": "A code deployment system takes a built artifact and ships it to production safely and repeatedly. It is the backbone of modern software delivery, and its design is a classic reliability problem."
+      "html": "A code deployment system automates the distribution of software code across environments, ensuring smooth transitions from development to production while minimizing risk. Key stages include version control, continuous integration, automated testing, and deployment to staging and production. Deployment strategies such as rolling, blue-green, and canary manage updates with minimal downtime."
      },
      {
       "t": "h2",
-      "text": "What it must do"
-     },
-     {
-      "t": "li",
-      "html": "Build and package code into immutable artifacts."
-     },
-     {
-      "t": "li",
-      "html": "Deploy artifacts across many servers and regions."
-     },
-     {
-      "t": "li",
-      "html": "Roll out gradually and roll back on failure."
-     },
-     {
-      "t": "li",
-      "html": "Support zero-downtime releases and health checks."
-     },
-     {
-      "t": "h2",
-      "text": "Why it is hard"
+      "text": "What is a code deployment system?"
      },
      {
       "t": "p",
-      "html": "Deployments fail in partial ways: some servers update, others do not; dependencies break; traffic shifts before caches warm. The system must make releases atomic from the user’s perspective and reversible."
+      "html": "A code deployment system—often called a **deployment pipeline** or **continuous deployment system**—automates software distribution across environments like testing, staging, and production. A staging environment closely mimics production and is used to validate changes before end users see them. Its primary objective is to release code changes efficiently while minimizing disruption and risk."
      },
      {
-      "t": "h2",
-      "text": "Key concepts"
+      "t": "h3",
+      "text": "Steps involved in the code deployment system"
+     },
+     {
+      "t": "li",
+      "html": "**Version control:** developers commit changes to a version control system (such as Git) to manage and track the codebase."
+     },
+     {
+      "t": "li",
+      "html": "**Continuous integration (CI):** developers frequently merge changes into a shared repository; preliminary automated tests run immediately to keep the codebase stable."
+     },
+     {
+      "t": "li",
+      "html": "**Build phase:** the system compiles the code, resolves dependencies, and generates deployable artifacts (binaries)."
+     },
+     {
+      "t": "li",
+      "html": "**Automated testing:** extensive tests detect regressions or defects introduced by the changes."
+     },
+     {
+      "t": "li",
+      "html": "**Staging deployment:** the artifact is deployed to a staging environment that mirrors production for final validation."
+     },
+     {
+      "t": "li",
+      "html": "**Production deployment:** the release is rolled out to production using a chosen strategy (rolling, blue-green, or canary)."
+     },
+     {
+      "t": "li",
+      "html": "**Monitoring and health checks:** metrics and health checks confirm the release is healthy and gate promotion."
+     },
+     {
+      "t": "li",
+      "html": "**Rollback:** if guardrails breach, the system returns to the last known-good version."
+     },
+     {
+      "t": "h3",
+      "text": "Code deployment strategies"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Strategy",
+        "How it works",
+        "Trade-off"
        ],
        [
-        "Immutable artifacts",
-        "Reproducible, versioned builds."
+        "Recreate",
+        "Stop old version, start new.",
+        "Downtime; simple."
        ],
        [
-        "Deployment strategies",
-        "Rolling, blue-green, canary."
+        "Rolling",
+        "Replace instances gradually.",
+        "Mixed versions coexist; no downtime."
        ],
        [
-        "Health checks",
-        "Gate traffic on readiness."
+        "Blue-green",
+        "Run two environments; switch traffic.",
+        "Fast rollback; double cost."
        ],
        [
-        "Rollback",
-        "Return to the last good version quickly."
+        "Canary",
+        "Send a small traffic slice to the new version.",
+        "Safest; slower rollout."
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Requirements"
+     },
+     {
+      "t": "h3",
+      "text": "Functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "Build code into versioned, immutable artifacts."
+     },
+     {
+      "t": "li",
+      "html": "Deploy artifacts across many servers and environments."
+     },
+     {
+      "t": "li",
+      "html": "Support staging and production promotion with approvals."
+     },
+     {
+      "t": "li",
+      "html": "Monitor releases and roll back on failure."
+     },
+     {
+      "t": "h3",
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** deployments must not cause downtime for users."
+     },
+     {
+      "t": "li",
+      "html": "**Fault tolerance:** partial failures must not take down the whole system."
+     },
+     {
+      "t": "li",
+      "html": "**Security:** artifacts and secrets are protected; only authorized releases ship."
+     },
+     {
+      "t": "li",
+      "html": "**Auditability:** every deployment is recorded and traceable."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Resource",
+        "Considerations"
+       ],
+       [
+        "Storage",
+        "Versioned artifacts and build outputs; retention policy."
+       ],
+       [
+        "Bandwidth",
+        "Artifact distribution to many servers/regions."
+       ],
+       [
+        "Servers",
+        "Build fleet, staging, and production capacity; peak rollout."
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "html": "Estimate artifact size × number of versions × retention for storage; artifact size × servers × rollout frequency for bandwidth; and build/rollout concurrency for the server fleet. Pre-scale for peak release windows."
+     },
+     {
+      "t": "h2",
+      "text": "Building blocks we will use"
+     },
+     {
+      "t": "li",
+      "html": "**Version control** and **CI** to produce builds."
+     },
+     {
+      "t": "li",
+      "html": "**Artifact store** for immutable, versioned outputs."
+     },
+     {
+      "t": "li",
+      "html": "**Deployment orchestrator** to plan and execute rollouts."
+     },
+     {
+      "t": "li",
+      "html": "**Load balancer / router** to shift traffic between versions."
+     },
+     {
+      "t": "li",
+      "html": "**Health checks and metrics** to gate promotion and trigger rollback."
+     },
+     {
+      "t": "quote",
+      "html": "A deployment system is only as good as its rollback. Make every release gradual, observable, and reversible."
      }
     ],
     "href": "/courses/grokking-the-system-design-interview/introduction-to-code-deployment-system",
