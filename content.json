@@ -40440,6 +40440,42 @@
         "Goal state rollback to last good build"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: build success rate, queue depth / wait, deploy duration p95, rollback rate, artifact freshness. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: signed artifacts, RBAC on release, secret injection from a vault, audit of every deploy. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -40546,6 +40582,39 @@
      {
       "t": "quote",
       "html": "Split the system into build and deploy, make the queue durable and transactional, replicate binaries per region, and distribute with a goal state plus peer-to-peer to hit the 30-minute target."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -40895,6 +40964,42 @@
         "Append-only + audits + backups"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: authorization latency p95, success/decline rate, ledger balance invariant, reconciliation mismatches, idempotency hit rate. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: PCI scope reduction + tokenization, least-privilege provider credentials, fraud signals, immutable audit log. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -41001,6 +41106,39 @@
      {
       "t": "quote",
       "html": "Money movement must be correct before it is fast. Use a double-entry ledger and idempotency keys so retries are safe, and reconciliation to catch what networks and providers get wrong."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -41358,6 +41496,42 @@
         "Per-runner limits; warm pool isolation"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: queue wait p95, run duration p95, verdict distribution, sandbox escape attempts, runner utilization. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: strong isolation (micro-VM), no network, resource caps, cheating detection, per-user rate limits. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -41464,6 +41638,39 @@
      {
       "t": "quote",
       "html": "Executing untrusted code safely is the whole game. Isolate strongly, warm the pool, and keep the queue bounded so the judge stays busy without making users wait."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -41801,6 +42008,42 @@
         "Validate on write; store UTC + tz"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: read latency p95, sync lag p95, conflict/merge rate, change-feed lag. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: OAuth scopes, ACLs per calendar, tenant isolation, signed sync tokens, audit of shared access. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -41907,6 +42150,39 @@
      {
       "t": "quote",
       "html": "Model time in UTC, sync by version, and make the conflict policy explicit. A calendar that silently loses an edit is worse than one that is occasionally slow."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -42268,6 +42544,42 @@
         "Per-tenant limits; drop or aggregate high-cardinality series"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: ingestion rate, query latency p95, alert delivery time, cardinality per tenant. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: tenant isolation + RBAC, retention/privacy controls, PII-free metrics, secure notification channels. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -42382,6 +42694,39 @@
      {
       "t": "quote",
       "html": "A monitoring system is only as good as its alerts. Optimize for reliable, actionable pages—not just dashboards—and tier data so cost scales with value."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -42755,6 +43100,42 @@
         "Per-user token quotas and rate limits"
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: time-to-first-token p95, inter-token latency p95, tokens per GPU-second, prefix-cache hit rate, cost per request. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: input/output moderation, prompt-injection defenses, data residency, per-user token quotas. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -42869,6 +43250,39 @@
      {
       "t": "quote",
       "html": "At scale, caching cannot offload unique generations—so efficiency per GPU and matching model size to the request are the levers, while a latency budget protects each user."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -43326,6 +43740,42 @@
      {
       "t": "li",
       "html": "Cache hot features and precompute rollups; chargeback per team to align incentives."
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: feature freshness lag, training/serving skew, pipeline success rate, feature null/quality rate. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: tenant isolation + per-tenant keys, PII masking/tokenization, lineage + ACLs, schema registry. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -43485,6 +43935,39 @@
      {
       "t": "quote",
       "html": "Production-grade means the platform is correct under failure and change: idempotent pipelines, point-in-time features, tenant isolation, lineage, and SLOs—not just a working diagram."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -43826,6 +44309,42 @@
      {
       "t": "p",
       "html": "Long conversations are compacted at checkpoints; tool output is truncated to the relevant range; stale retrieved passages are dropped. This keeps the prompt within budget and preserves active constraints."
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: containment rate, handoff rate, groundedness score, cost per conversation. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: PII redaction pre/post model, tool auth + least privilege, prompt-injection defenses, data retention. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -43931,6 +44450,39 @@
      {
       "t": "quote",
       "html": "The model is the easy part. Content quality, guardrails, and a warm handoff decide whether customers trust the bot."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
@@ -44353,6 +44905,42 @@
      {
       "t": "li",
       "html": "Data residency and access control enforced at the gateway; fail closed on cache miss."
+     },
+     {
+      "t": "h2",
+      "text": "Production hardening"
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "p",
+      "html": "Instrument the full request path and alert on the metrics that map to a decision: accept rate, completion latency p95, retrieval quality, secret-scan block rate. Keep one trace/record per request and use percentiles (p50/p95/p99), not averages."
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "p",
+      "html": "Enforce controls in code, not prompts: content exclusion + secret scanning, self-host/VPC/BYOK options, SOC 2 / ISO 27001, audit logs + SSO/SCIM. Isolate tenants with separate namespaces/keys and fail closed on access-cache misses."
+     },
+     {
+      "t": "h3",
+      "text": "Cost and capacity"
+     },
+     {
+      "t": "p",
+      "html": "Tier resources by access pattern, cache aggressively, and right-size per request. Track cost per successful unit (per request/conversation/build) and chargeback per team or tenant."
+     },
+     {
+      "t": "h3",
+      "text": "Testing and rollout"
+     },
+     {
+      "t": "p",
+      "html": "Gate releases with canaries and automatic rollback; replay real traffic in shadow; and make every migration backward-compatible and reversible. Roll out gradually and watch the SLOs before promoting."
      }
     ]
    },
@@ -44446,6 +45034,39 @@
      {
       "t": "quote",
       "html": "Completion is a latency game, chat is a quality game. Win completion with a small model, cache, and per-region serving; win chat and agent with retrieval, a larger model, and policy-gated tools."
+     },
+     {
+      "t": "h2",
+      "text": "Production readiness checklist"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Area",
+        "Gate"
+       ],
+       [
+        "SLOs",
+        "Defined with owners and alerts"
+       ],
+       [
+        "Failure modes",
+        "Rehearsed (game days/chaos)"
+       ],
+       [
+        "Security",
+        "Auth, isolation, secrets, audit"
+       ],
+       [
+        "Cost",
+        "Budgets, quotas, chargeback"
+       ],
+       [
+        "Rollout",
+        "Canary + tested rollback"
+       ]
+      ]
      }
     ]
    }
