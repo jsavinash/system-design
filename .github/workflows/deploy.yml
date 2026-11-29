@@ -24,9 +24,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Enable Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          resp=$(curl -s -w $'\n%{http_code}' -X POST \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${GITHUB_REPOSITORY}/pages \
+            -d '{"build_type":"workflow"}')
+          code=$(printf '%s' "$resp" | tail -n1)
+          body=$(printf '%s' "$resp" | sed '$d')
+          echo "Enable Pages HTTP ${code}"
+          echo "${body}"
+          if [ "${code}" != "201" ] && [ "${code}" != "204" ]; then
+            echo "::error::Enable Pages failed (HTTP ${code}): ${body}"
+          fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
