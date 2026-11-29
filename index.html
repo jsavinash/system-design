@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grokking Modern System Design — Study Guide</title>
+  <meta name="description" content="A complete study guide for the Grokking Modern System Design Interview course: 52 chapters, 218 lessons covering building blocks and real-world system designs." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/katex/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="assets/katex/katex.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="sidebar-title">
+        <h4 class="course-h4"><a href="#/">Grokking Modern System Design Interview</a></h4>
+      </div>
+      <div class="sidebar-progress">
+        <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+        <span class="progress-pct" id="progressPct">0%</span>
+        <button class="reset-btn" id="resetBtn" aria-label="Reset course progress" disabled>↺</button>
+      </div>
+      <div class="search-wrap">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input id="search" type="search" placeholder="Search Content" autocomplete="off" />
+        </div>
+        <div id="searchResults" class="search-results" hidden></div>
+      </div>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidebar-foot">
+        <button class="cert-btn" id="certBtn">
+          <span class="cert-icon">⚿</span>
+          <span class="cert-text">Claim your Certificate</span>
+          <span class="cert-arrow">→</span>
+        </button>
+        <button id="themeToggle" class="theme-toggle" title="Toggle theme" aria-label="Toggle theme"><span class="theme-icon">☾</span><span class="theme-label">Dark</span></button>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div class="content-scroll" id="contentScroll">
+        <nav id="breadcrumb" class="breadcrumb" aria-label="Breadcrumb"></nav>
+        <article id="content" class="content"></article>
+        <footer class="lesson-footer" id="lessonFooter">
+          <button id="prevBtn" class="nav-btn">← Previous</button>
+          <button id="markBtn" class="nav-btn mark-btn">Mark as complete</button>
+          <button id="nextBtn" class="nav-btn next-btn">Next →</button>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <div id="overlay" class="overlay" hidden></div>
+  <button id="floatingMenuBtn" class="floating-menu-btn" aria-label="Open menu">☰</button>
+  <script src="app.js"></script>
+</body>
+</html>
