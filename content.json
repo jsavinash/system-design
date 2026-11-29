@@ -35505,7 +35505,6 @@
  {
   "num": 36,
   "name": "Design a Web Crawler",
-  "slug": "design-a-web-crawler",
   "lessons": [
    {
     "name": "System Design: Web Crawler",
@@ -35986,10 +35985,7 @@
       "t": "p",
       "html": "The web crawler is a multi-worker, microservices design. Its noteworthy features are: identification and handling of crawler traps; extensible HTML fetching and content extraction modules; and spam classification before indexing that runs off the fetch path so throughput and politeness are unaffected."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-web-crawler",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
