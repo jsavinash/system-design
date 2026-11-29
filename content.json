@@ -41518,14 +41518,93 @@
     "blocks": [
      {
       "t": "p",
-      "html": "Every model is only as good as the data that feeds it. A data infrastructure for AI/ML ingests raw data, transforms it into features and labeled datasets, and serves it consistently to both training and inference. The AI twist is that the same data must be **reproducible** for training and **fresh** for serving, and the labels that teach the model are often the scarcest and slowest part of the pipeline."
+      "html": "Learn to design a data infrastructure that feeds AI/ML systems with reproducible training data and fresh online features."
      },
      {
       "t": "h2",
-      "text": "Requirements"
+      "text": "Data Infrastructure for AI/ML Systems"
      },
      {
-      "t": "h3",
+      "t": "p",
+      "html": "A data infrastructure for AI/ML ingests raw data, transforms it into features and labeled datasets, and serves it consistently to both training and inference. The AI twist: the same data must be **reproducible** for training and **fresh** for serving, and labels are often the scarcest, slowest part of the pipeline."
+     },
+     {
+      "t": "p",
+      "html": "The design separates a reproducible **batch** path from a fresh **streaming** path and unifies them in a **feature store**, while a labeling pipeline supplies trustworthy labels with measurable quality."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about freshness, correctness, and cost. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "Where does training data come from, and how fresh are the labels?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do training and serving stay consistent?"
+     },
+     {
+      "t": "li",
+      "html": "How do we avoid training/serving skew and data leakage?"
+     },
+     {
+      "t": "li",
+      "html": "How do we scale storage and keep costs down?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the data infrastructure to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design a data infrastructure?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/45/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/45/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/45/3)**: the feature store, batch/streaming paths, and labeling in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/45/4)**: how the design meets the requirements and its trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our data infrastructure."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
       "text": "Functional requirements"
      },
      {
@@ -41549,7 +41628,7 @@
       "html": "Track lineage and support backfills when definitions change."
      },
      {
-      "t": "h3",
+      "t": "h2",
       "text": "Non-functional requirements"
      },
      {
@@ -41574,56 +41653,60 @@
      },
      {
       "t": "h2",
-      "text": "Where training data comes from"
-     },
-     {
-      "t": "p",
-      "html": "Labels are the scarcest thing in an ML system. A label is the correct answer for one example—did the user click, was this fraud, is this summary good. The real question has three parts: what produces a label, how long it takes to arrive, and what it costs."
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Source",
-        "Example",
-        "Cost",
-        "Delay"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "User behavior",
-        "Click, purchase, skip",
-        "Free",
-        "Seconds–minutes"
+        "Events per second",
+        "10K–1M"
        ],
        [
-        "Business outcome",
-        "Chargeback, refund, cancellation",
-        "Free but rare",
-        "Days–months"
+        "Event size",
+        "~1 KB"
        ],
        [
-        "Human annotation",
-        "Reviewer marks content harmful",
-        "Dollars per item",
-        "Hours–days"
+        "Daily raw volume",
+        "~86 GB at 1K/s; ~86 TB at 1M/s"
        ],
        [
-        "Rules / heuristics",
-        "Flag transactions over a threshold",
-        "Cheap, noisy",
-        "Instant"
+        "Retention",
+        "Raw 30–90 days; curated longer"
        ],
        [
-        "Model generated",
-        "A larger model labels for a smaller one",
-        "Token cost",
-        "Minutes"
+        "Feature freshness",
+        "Seconds (online) vs. hours (offline)"
        ]
       ]
      },
      {
+      "t": "h2",
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**Ingestion (Kafka/Kinesis), data lake, warehouse, Spark/Flink, feature store, lineage and schema registry.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/data_infra_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
       "t": "p",
-      "html": "Most production systems combine several: behavior labels give volume, and a smaller human-labeled set measures the noisy ones. **Label delay decides the design**—a click arrives in seconds so a feed model retrains daily, while a fraud chargeback can arrive 60 days later, so today's model is trained on a two-month-old world. Long delays force a proxy label, label-independent monitoring, and a slower retraining cadence."
+      "html": "The system is layered: ingestion feeds a lake and warehouse, processing builds features, and a feature store serves training and inference."
      },
      {
       "t": "h2",
@@ -41638,7 +41721,7 @@
        ],
        [
         "Ingestion",
-        "Batch loads and event streams (Kafka/Kinesis)."
+        "Batch loads and event streams."
        ],
        [
         "Raw storage",
@@ -41658,7 +41741,7 @@
        ],
        [
         "Labeling",
-        "Guidelines, routing, and quality control for labels."
+        "Guidelines, routing, and quality control."
        ],
        [
         "Serving",
@@ -41683,12 +41766,41 @@
       "html": "Both paths write to the **same feature definitions** so training and serving never diverge."
      },
      {
+      "t": "img",
+      "src": "assets/img/data_infra_paths.svg",
+      "alt": "Batch and streaming paths"
+     },
+     {
+      "t": "h2",
+      "text": "Data flow"
+     },
+     {
+      "t": "p",
+      "html": "Sources → ingestion → lake/warehouse → processing → feature store → training (offline) and inference (online), with governance and lineage across every stage."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/data_infra_feature_store.svg",
+      "alt": "Feature store and point-in-time correctness"
+     },
+     {
+      "t": "p",
+      "html": "We detail the feature store, storage layout, and labeling quality."
+     },
+     {
       "t": "h2",
       "text": "The feature store"
      },
      {
       "t": "p",
-      "html": "A feature is a number the model reads as input. Without a feature store the same feature is written twice—once in SQL for training, once in application code for serving—and the two drift. The model then sees a different world in production than in training. This is **training/serving skew**, the most common and most silent production failure in ML."
+      "html": "A feature is a number the model reads. Without a feature store the same feature is written twice—SQL for training, app code for serving—and the two drift. This is **training/serving skew**, the most common and silent production failure in ML."
      },
      {
       "t": "table",
@@ -41722,68 +41834,11 @@
      },
      {
       "t": "p",
-      "html": "**Point-in-time correctness** is the hardest requirement: a training row for an event last month must contain feature values as they were then, not today's, or the future leaks into training. The offline store keeps every value with a valid-from timestamp and joins the latest value **as of the event time**."
-     },
-     {
-      "t": "h3",
-      "text": "Freshness tiers"
-     },
-     {
-      "t": "table",
-      "rows": [
-       [
-        "Tier",
-        "Refresh",
-        "Example"
-       ],
-       [
-        "Batch",
-        "Hourly or daily",
-        "30-day order count"
-       ],
-       [
-        "Streaming",
-        "Seconds",
-        "Clicks in the last five minutes"
-       ],
-       [
-        "Request time",
-        "Not stored",
-        "Current search text, device"
-       ]
-      ]
+      "html": "**Point-in-time correctness** is the hardest requirement: a training row for an event last month must contain feature values as they were then, not today’s, or the future leaks into training."
      },
      {
       "t": "h2",
-      "text": "Data labeling and quality"
-     },
-     {
-      "t": "p",
-      "html": "When humans produce labels, quality is bounded by **guideline clarity**, not worker effort. Layered checks make quality measurable without inspecting every label:"
-     },
-     {
-      "t": "li",
-      "html": "**Gold items** with a known answer, mixed invisibly into the queue, score each reviewer."
-     },
-     {
-      "t": "li",
-      "html": "**Overlap**: send a share of items to 2–3 reviewers and track the agreement rate."
-     },
-     {
-      "t": "li",
-      "html": "**Adjudication** by a senior reviewer resolves disagreements."
-     },
-     {
-      "t": "li",
-      "html": "**Active learning**: label the model's uncertain cases first—far more accuracy per dollar than random labeling."
-     },
-     {
-      "t": "li",
-      "html": "**Version the guideline**: old labels describe the old rule; mixing them teaches contradictions."
-     },
-     {
-      "t": "h2",
-      "text": "Storage and lineage"
+      "text": "Storage layout"
      },
      {
       "t": "li",
@@ -41794,12 +41849,175 @@
       "html": "Keep raw data **immutable**; tier hot SSD for recent data and cold storage for history."
      },
      {
-      "t": "li",
-      "html": "Record **lineage** for every dataset and feature; validate schemas on ingest."
+      "t": "h2",
+      "text": "Data labeling and quality"
      },
      {
       "t": "li",
-      "html": "Backfill is the expensive operation—version definitions and never change one in place."
+      "html": "**Gold items** with a known answer score each reviewer."
+     },
+     {
+      "t": "li",
+      "html": "**Overlap**: send a share of items to 2–3 reviewers and track agreement."
+     },
+     {
+      "t": "li",
+      "html": "**Adjudication** resolves disagreements; **active learning** labels uncertain cases first."
+     },
+     {
+      "t": "li",
+      "html": "**Version the guideline**: old labels describe the old rule."
+     },
+     {
+      "t": "h2",
+      "text": "Lineage and backfills"
+     },
+     {
+      "t": "p",
+      "html": "Record lineage for every dataset and feature, validate schemas on ingest, and version definitions—backfills are expensive and must never change a definition in place."
+     },
+     {
+      "t": "h2",
+      "text": "Production concerns"
+     },
+     {
+      "t": "p",
+      "html": "A production data platform must survive partial failures and stay correct as schemas and definitions evolve. The table below lists the failure modes we design for and how we detect and mitigate them."
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Detection",
+        "Mitigation"
+       ],
+       [
+        "Pipeline/worker failure",
+        "Dead-letter queue, lag metrics",
+        "Idempotent writes, replay from the log"
+       ],
+       [
+        "Late / out-of-order events",
+        "Watermark lag",
+        "Windowed aggregation, allowed lateness, retractions"
+       ],
+       [
+        "Schema drift",
+        "Schema registry checks on ingest",
+        "Quarantine bad records, versioned schemas, alerts"
+       ],
+       [
+        "Feature store outage",
+        "Health checks, error rate",
+        "Serve last-known values, fail over, degrade gracefully"
+       ],
+       [
+        "Bad backfill",
+        "Lineage + reconciliation",
+        "Version definitions, shadow the backfill, compare"
+       ]
+      ]
+     },
+     {
+      "t": "h3",
+      "text": "Security and multi-tenancy"
+     },
+     {
+      "t": "li",
+      "html": "**Tenant isolation:** separate namespaces/keys and per-tenant encryption; row/column-level access control."
+     },
+     {
+      "t": "li",
+      "html": "**PII protection:** tokenize or mask sensitive fields; restrict who can read raw vs. curated data."
+     },
+     {
+      "t": "li",
+      "html": "**Access control:** ACLs on datasets and features, audited; the serving path enforces the same ACLs."
+     },
+     {
+      "t": "h3",
+      "text": "Observability and SLOs"
+     },
+     {
+      "t": "li",
+      "html": "Track **freshness lag**, **pipeline success rate**, **rebuild time**, and **training/serving skew** per feature group."
+     },
+     {
+      "t": "li",
+      "html": "Alert on SLO breaches; keep lineage so any metric can be traced to its source and transformation."
+     },
+     {
+      "t": "h3",
+      "text": "Cost controls"
+     },
+     {
+      "t": "li",
+      "html": "Tier storage (hot SSD → cold object), downsample old data, and right-size online store memory with TTLs."
+     },
+     {
+      "t": "li",
+      "html": "Cache hot features and precompute rollups; chargeback per team to align incentives."
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements and discuss trade-offs."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Freshness",
+        "Streaming path for online features."
+       ],
+       [
+        "Reproducibility",
+        "Immutable raw + versioned snapshots."
+       ],
+       [
+        "Correctness",
+        "One feature definition; point-in-time joins."
+       ],
+       [
+        "Scale",
+        "Partitioning, columnar formats, tiering."
+       ],
+       [
+        "Cost",
+        "Hot/cold tiers, downsampling."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Metrics"
+     },
+     {
+      "t": "li",
+      "html": "**Freshness lag** (online) and **rebuild time** (offline)."
+     },
+     {
+      "t": "li",
+      "html": "**Training/serving skew** rate and **label quality** (agreement)."
+     },
+     {
+      "t": "li",
+      "html": "**Cost per feature** and **pipeline success rate**."
      },
      {
       "t": "h2",
@@ -41822,11 +42040,11 @@
        ],
        [
         "Feature store",
-        "Removes skew but is one more system to run; backfills are costly."
+        "Removes skew but is one more system to run."
        ],
        [
         "Shared features",
-        "Reuse across models, but one bad backfill affects every reader."
+        "Reuse across models, but one bad backfill affects all readers."
        ]
       ]
      },
@@ -41836,162 +42054,71 @@
      },
      {
       "t": "h2",
-      "text": "Summary"
-     },
-     {
-      "t": "p",
-      "html": "A scalable AI/ML data infrastructure separates a reproducible batch path from a fresh streaming path and unifies them in a feature store, while a labeling pipeline supplies trustworthy labels with measurable quality. Partition and tier storage, enforce point-in-time correctness, version guidelines and definitions, track lineage, and treat training/serving consistency as a first-class requirement."
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-data-infrastructure-for-ai-ml-systems",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "High-Level Design of Scalable Data Infrastructure for AI/ML",
-    "title": "High-Level Design of Scalable Data Infrastructure for AI/ML",
-    "slug": "high-level-design-of-scalable-data-infrastructure-for-ai-ml",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson gives a high-level design for scalable AI/ML data infrastructure, separating batch and streaming paths that meet in a feature store."
-     },
-     {
-      "t": "h2",
-      "text": "High-level architecture"
+      "text": "Service-level objectives"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Plane",
-        "Responsibility"
+        "SLO",
+        "Target"
        ],
        [
-        "Ingestion",
-        "Batch loads and event streams."
+        "Online feature freshness",
+        "< 5 s p95"
        ],
        [
-        "Storage",
-        "Lake for raw, warehouse for curated."
+        "Feature read latency",
+        "< 10 ms p99"
        ],
        [
-        "Processing",
-        "Spark/Flink for transforms."
+        "Pipeline success rate",
+        "> 99.9%"
        ],
        [
-        "Feature store",
-        "Offline and online features."
+        "Training/serving skew",
+        "0 (same definition)"
        ],
        [
-        "Serving",
-        "Training reads and low-latency inference reads."
+        "Backfill reproducibility",
+        "Exact, versioned"
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Batch and streaming"
-     },
-     {
-      "t": "li",
-      "html": "**Batch:** High-throughput, correct, and reproducible; used for training sets."
-     },
-     {
-      "t": "li",
-      "html": "**Streaming:** Low-latency, incremental; used for fresh online features."
-     },
-     {
-      "t": "li",
-      "html": "Both write to the **feature store** so training and serving stay consistent."
-     },
-     {
-      "t": "h2",
-      "text": "Trade-offs"
-     },
-     {
-      "t": "p",
-      "html": "Freshness vs. cost and reproducibility vs. latency are the core trade-offs. Use batch for correctness and streaming for freshness, and reconcile them in one feature definition."
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/high-level-design-of-scalable-data-infrastructure-for-ai-ml",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Detailed Design of Scalable Data Infrastructure for AI/ML",
-    "title": "Detailed Design of Scalable Data Infrastructure for AI/ML",
-    "slug": "detailed-design-of-scalable-data-infrastructure-for-ai-ml",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson drills into the detailed design of AI/ML data infrastructure: schemas, partitioning, feature freshness, and lineage."
-     },
-     {
-      "t": "h2",
-      "text": "Storage layout"
-     },
-     {
-      "t": "li",
-      "html": "Partition the lake by **time** and **entity** to prune scans."
-     },
-     {
-      "t": "li",
-      "html": "Use columnar formats (Parquet) for compression and fast reads."
-     },
-     {
-      "t": "li",
-      "html": "Keep raw data immutable; expose curated views."
-     },
-     {
-      "t": "h2",
-      "text": "Feature store design"
+      "text": "Failure-mode readiness"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Aspect",
-        "Decision"
+        "Mode",
+        "Behavior"
        ],
        [
-        "Key",
-        "Entity id + feature group + timestamp."
+        "Region loss",
+        "Fail over to replica; replay from log"
        ],
        [
-        "Offline store",
-        "Columnar, for training."
+        "Late data",
+        "Retract and correct; versioned outputs"
        ],
        [
-        "Online store",
-        "Low-latency KV, for serving."
+        "Poison record",
+        "Quarantine, alert, do not block the stream"
        ],
        [
-        "Freshness",
-        "Streaming updates with TTLs."
+        "Definition change",
+        "New version, shadow backfill, then cut over"
        ]
       ]
      },
      {
-      "t": "h2",
-      "text": "Lineage and quality"
-     },
-     {
-      "t": "p",
-      "html": "Record lineage for every dataset and feature so you can trace and reproduce. Validate schemas on ingest, monitor for drift, and backfill carefully when definitions change."
-     },
-     {
-      "t": "h2",
-      "text": "Trade-offs"
-     },
-     {
-      "t": "p",
-      "html": "Online freshness costs money; offline reproducibility costs storage. Choose per feature based on how much staleness the model tolerates."
+      "t": "quote",
+      "html": "Production-grade means the platform is correct under failure and change: idempotent pipelines, point-in-time features, tenant isolation, lineage, and SLOs—not just a working diagram."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/detailed-design-of-scalable-data-infrastructure-for-ai-ml",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
