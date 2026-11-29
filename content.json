@@ -35512,437 +35512,905 @@
     "slug": "system-design-web-crawler",
     "blocks": [
      {
-      "t": "p",
-      "html": "A **web crawler** is a bot that systematically scours the World Wide Web for content, starting from a pool of seed URLs and saving what it finds in data stores for later use. It is the foundation of search engines: crawlers fetch pages, parse content, and extract URLs for further crawling, feeding downstream stages such as data cleaning, indexing, relevance scoring (e.g., PageRank), URL frontier management, and analytics. This lesson focuses on the crawler itself, excluding indexing and ranking."
+      "t": "h1",
+      "text": "System Design: Web Crawler",
+      "id": ""
      },
      {
       "t": "p",
-      "html": "This lesson focuses on the crawler itself; for the downstream stages (indexing and ranking), refer to the chapter on distributed search."
+      "html": "Learn about the web crawler service."
+     },
+     {
+      "t": "li",
+      "html": "IntroductionAdditional benefits"
+     },
+     {
+      "t": "li",
+      "html": "How will we design a Web crawler?"
      },
      {
       "t": "h2",
-      "text": "Introduction"
-     },
-     {
-      "t": "h3",
-      "text": "Benefits of a web crawler"
-     },
-     {
-      "t": "li",
-      "html": "**Web page testing:** validating links and HTML structures."
-     },
-     {
-      "t": "li",
-      "html": "**Web page monitoring:** tracking content or structure updates."
-     },
-     {
-      "t": "li",
-      "html": "**Site mirroring:** creating mirrors of popular websites."
-     },
-     {
-      "t": "li",
-      "html": "**Copyright infringement checks:** detecting unauthorized content usage."
-     },
-     {
-      "t": "h3",
-      "text": "Challenges of a web crawler system design"
-     },
-     {
-      "t": "li",
-      "html": "**Crawler traps:** infinite loops caused by dynamic links or calendar pages."
-     },
-     {
-      "t": "li",
-      "html": "**Duplicate content:** repeatedly crawling the same pages wastes resources."
-     },
-     {
-      "t": "li",
-      "html": "**Rate limiting:** fetching too many pages from one domain overloads servers."
-     },
-     {
-      "t": "li",
-      "html": "**DNS lookup latency:** frequent DNS lookups slow the process down."
-     },
-     {
-      "t": "li",
-      "html": "**Scalability:** handling millions of seed URLs and distributing load across servers."
+      "text": "Introduction",
+      "id": "Introduction"
      },
      {
       "t": "p",
-      "html": "A web crawler is a common interview topic. Interviewers often ask: How would you design a scalable crawler using Redis for caching and AWS for infrastructure? How would you handle request timeouts and website rate limits? What optimization strategies would you use for parsers and fetchers at FAANG scale? How do metrics like response time and cache hit rate help evaluate performance?"
+      "html": "A **web crawler** is an Internet bot that systematically scours the world wide web (WWW) for content, starting its operation from a pool of seed URLs. This process of acquiring content from the WWW is called **crawling**. It further saves the crawled content in the data stores. The process of efficiently saving data for subsequent use is called **storing**."
+     },
+     {
+      "t": "p",
+      "html": "This is the first step that’s performed by search engines; the stored data is used for indexing and ranking purposes. This specific design problem is limited to web crawlers and doesn’t include explanations of the later stages of indexing and ranking in the search engines."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_09f0802fd0f082b8.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h3",
+      "text": "Additional benefits",
+      "id": "Additional-benefits"
+     },
+     {
+      "t": "p",
+      "html": "The additional utilities of a web crawler are as follows:"
+     },
+     {
+      "t": "li",
+      "html": "**Web pages testing**: We use web crawlers to check the validity of the links and structures of web pages."
+     },
+     {
+      "t": "li",
+      "html": "**Web page monitoring**: We use web crawlers to monitor the content or structure updates on web pages."
+     },
+     {
+      "t": "li",
+      "html": "**Site mirroring**: Web crawlers are an effective way to mirror popular websites."
+     },
+     {
+      "t": "li",
+      "html": "**Copyright infringement check**: Web crawlers fetch content and check for copyright infringement issues."
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll design a web crawler and evaluate how it fulfills the functional and non-functional requirements."
+     },
+     {
+      "t": "p",
+      "html": "The output of the crawling process is the data that’s the input for the subsequent processing phases—data cleaning, indexing, page relevance using algorithms like page ranks, and analytics. To learn about some of these subsequent stages, refer to our chapter on [distributed search](https://www.educative.io/collection/page/10370001/4941429335392256/5400897294696448)."
      },
      {
       "t": "h2",
-      "text": "Requirements"
+      "text": "How will we design a Web crawler?",
+      "id": "How-will-we-design-a-Web-crawler?"
      },
      {
-      "t": "h3",
-      "text": "Functional requirements"
-     },
-     {
-      "t": "li",
-      "html": "**Crawling:** scour the web starting from a queue of seed URLs."
+      "t": "p",
+      "html": "This chapter consists of four lessons that encompass the overall design of the web crawler system:"
      },
      {
       "t": "li",
-      "html": "**Storing:** extract and store content in a blob store for indexing and ranking."
+      "html": "[**Requirements**:](https://www.educative.io/collection/page/10370001/4941429335392256/6454882160082944) This lesson enlists the functional and non-functional requirements of the system and estimates calculations for various system parameters."
      },
      {
       "t": "li",
-      "html": "**Spam filtering:** classify fetched pages before indexing, keep each decision for re-evaluation."
+      "html": "[**Design**:](https://www.educative.io/collection/page/10370001/4941429335392256/6632099624255488) This lesson analyzes a bottom-up approach for a web-crawling service. We get a detailed overview of all the individual components leading to a combined operational mechanism to meet the requirements."
      },
      {
       "t": "li",
-      "html": "**Scheduling:** regularly schedule crawling to update records."
-     },
-     {
-      "t": "quote",
-      "html": "**Point to ponder:** Where do the seed URLs come from? They come from the user's added URLs (seed and runtime-added) and from the URLs the crawler itself extracts."
-     },
-     {
-      "t": "h3",
-      "text": "Non-functional requirements"
+      "html": "[**Improvements**:](https://www.educative.io/collection/page/10370001/4941429335392256/5983505204379648) This lesson provides all the design improvements required to counter shortcomings, especially the crawler traps. These crawler traps include links with query parameters, internal links redirection, links holding infinite calendar pages, links for dynamic content generation, and links containing cyclic directories."
      },
      {
       "t": "li",
-      "html": "**Scalability:** distributed and multithreaded to fetch billions of documents."
+      "html": "[**Evaluation**:](https://www.educative.io/collection/page/10370001/4941429335392256/6142975511363584) This lesson provides an in-depth evaluation of our design choices to check if they meet all the standards and requirements we expect from our design."
+     },
+     {
+      "t": "p",
+      "html": "Let’s begin with defining the requirements of a web crawler."
+     }
+    ]
+   },
+   {
+    "name": "Requirements of a Web Crawler's Design",
+    "title": "Requirements of a Web Crawler's Design",
+    "slug": "requirements-of-a-web-crawler-s-design",
+    "blocks": [
+     {
+      "t": "h1",
+      "text": "Requirements of a Web Crawler's Design",
+      "id": ""
+     },
+     {
+      "t": "p",
+      "html": "Learn about the design requirements of a web crawler."
      },
      {
       "t": "li",
-      "html": "**Extensibility:** support new protocols and file formats via modular extensions."
+      "html": "RequirementsFunctional requirementsNon-functional requirements"
      },
      {
       "t": "li",
-      "html": "**Consistency:** ensure data consistency across all crawling workers."
+      "html": "Resource estimationStorage estimationTraversal timeNumber of servers estimation for multi-worker architectureBandwidth estimation"
      },
      {
       "t": "li",
-      "html": "**Performance:** self-throttle per domain (by time or count) to avoid overloading hosts."
-     },
-     {
-      "t": "li",
-      "html": "**Throughput under filtering:** spam classification must not slow crawling or break politeness."
-     },
-     {
-      "t": "quote",
-      "html": "**Tip — Improved UI:** support customized, on-demand crawling beyond routine schedules."
+      "html": "Building blocks we will use"
      },
      {
       "t": "h2",
-      "text": "Resource estimation"
+      "text": "Requirements",
+      "id": "Requirements"
+     },
+     {
+      "t": "p",
+      "html": "Let’s highlight the functional and non-functional requirements of a web crawler."
      },
      {
       "t": "h3",
-      "text": "Assumptions"
+      "text": "Functional requirements",
+      "id": "Functional-requirements"
+     },
+     {
+      "t": "p",
+      "html": "These are the functionalities a user must be able to perform:"
      },
      {
       "t": "li",
-      "html": "Total web pages: **5 billion**."
+      "html": "**Crawling**: The system should scour the WWW, spanning from a queue of seed URLs provided initially by the system administrator."
+     },
+     {
+      "t": "p",
+      "html": "Points to Ponder"
+     },
+     {
+      "t": "p",
+      "html": "Where do we get these seed URLs from?"
+     },
+     {
+      "t": "h4",
+      "text": "1 of 3",
+      "id": ""
      },
      {
       "t": "li",
-      "html": "Text content per page: **2070 KB** (average page content)."
+      "html": "**Storing**: The system should be able to extract and store the content of a URL in a blob store. This makes that URL and its content processable by the search engines for indexing and ranking purposes."
      },
      {
       "t": "li",
-      "html": "Metadata per page: **500 bytes** (title and description)."
+      "html": "**Scheduling**: Since crawling is a process that’s repeated, the system should have regular scheduling to update its blob stores’ records."
      },
      {
       "t": "h3",
-      "text": "Storage estimation"
+      "text": "Non-functional requirements",
+      "id": "Non-functional-requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Scalability**: The system should inherently be distributed and multithreaded, because it has to fetch hundreds of millions of web documents."
+     },
+     {
+      "t": "li",
+      "html": "**Extensibility**: Currently, our design supports HTTP(S) communication protocol and text files storage facilities. For augmented functionality, it should also be extensible for different network communication protocols, able to add multiple modules to process, and store various file formats."
+     },
+     {
+      "t": "li",
+      "html": "**Consistency**: Since our system involves multiple crawling workers, having data consistency among all of them is necessary."
+     },
+     {
+      "t": "li",
+      "html": "**Performance**: The system should be smart enough to limit its crawling to a domain, either by time spent or by the count of the visited URLs of that domain. This process is called **self-throttling**. The URLs crawled per second and the throughput of the content crawled should be optimal."
+     },
+     {
+      "t": "li",
+      "html": "**Improved user interface—customized scheduling**: Besides the default recrawling, which is a functional requirement, the system should also support the functionality to perform non-routine customized crawling on the system administrator’s demands."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_dbfbd40e61b72a46.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation",
+      "id": "Resource-estimation"
      },
      {
       "t": "p",
-      "html": "Total storage per crawl = 5 Billion × (2070 KB + 500 B) ≈ **10.35 PB**."
+      "html": "We need to estimate various resource requirements for our design."
+     },
+     {
+      "t": "p",
+      "html": "**Assumptions**"
+     },
+     {
+      "t": "p",
+      "html": "These are the assumptions we’ll use when estimating our resource requirements:"
+     },
+     {
+      "t": "li",
+      "html": "There are a total of 5 billion web pages."
+     },
+     {
+      "t": "li",
+      "html": "The text content per webpage is 2070 KB."
+     },
+     {
+      "t": "li",
+      "html": "The metadata for one web page is 500 Bytes."
      },
      {
       "t": "h3",
-      "text": "Traversal time"
+      "text": "Storage estimation",
+      "id": "Storage-estimation"
      },
      {
       "t": "p",
-      "html": "At an average HTTP traversal time of 60 ms, traversing 5 billion pages takes 5 Billion × 60 ms = 0.3 Billion seconds ≈ **9.5 years** on a single instance. To finish in one day we need a multi-worker architecture."
+      "html": "The collective storage required to store the textual content of 5 billion web pages is:\n\\(Total\\ storage\\ per\\ crawl = 5\\ Billion \\times (2070\\ KB + 500B) = 10.35 PB\\)"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_d7a97f501e43fb27.svg",
+      "alt": "diagram"
      },
      {
       "t": "h3",
-      "text": "Server estimation"
+      "text": "Traversal time",
+      "id": "Traversal-time"
      },
      {
       "t": "p",
-      "html": "One server takes 9.5 years × 365 ≈ **3,468 days**, so we need **3,468 servers** to complete the task in a single day (a case for multi-threaded servers)."
+      "html": "Since the traversal time is just as important as the storage requirements, let’s calculate the approximate time for one-time crawling. Assuming that the average HTTP traversal per webpage is 60 ms, the time to traverse all 5 billion pages will be:"
+     },
+     {
+      "t": "p",
+      "html": "\\(Total\\ traversal\\ time = 5\\ Billion \\times 60\\ ms = 0.3\\ Billion\\ seconds =\\) \\(9.5\\ years\\)"
+     },
+     {
+      "t": "p",
+      "html": "It’ll take approximately 9.5 years to traverse the whole Internet while using one instance of crawling, but we want to achieve our goal in one day. We can accomplish this by designing our system to support multi-worker architecture and divide the tasks among multiple workers running on different servers."
      },
      {
       "t": "h3",
-      "text": "Bandwidth estimation"
+      "text": "Number of servers estimation for multi-worker architecture",
+      "id": "Number-of-servers-estimation-for-multi-worker-architecture"
      },
      {
       "t": "p",
-      "html": "Processing 10.35 PB per day needs 10.35 PB / 86,400 s ≈ 120 GB/s ≈ **960 Gb/s**. Across 3,468 servers that is ≈ **277 Mb/s per server**."
+      "html": "Let’s calculate the number of servers required to finish crawling in one day. Assume that there is only one worker per server."
+     },
+     {
+      "t": "p",
+      "html": "\\(No.\\ of\\ days\\ required\\ by\\ 1\\ server\\ to\\ complete\\ the\\ task = 9.5\\ years \\times 365\\ days \\approx 3468 \\ days\\)"
+     },
+     {
+      "t": "p",
+      "html": "One server takes 3,468 days to complete the task."
+     },
+     {
+      "t": "p",
+      "html": "How many servers would we need to complete this same task in one day?"
+     },
+     {
+      "t": "p",
+      "html": "We would need 3,468 servers to complete the same task in just one day."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_6e6adbbbb7596be8.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h3",
+      "text": "Bandwidth estimation",
+      "id": "Bandwidth-estimation"
+     },
+     {
+      "t": "p",
+      "html": "Since we want to process 10.35PB of data per day the total bandwidth required would be:"
+     },
+     {
+      "t": "p",
+      "html": "\\(\\frac{10.35PB}{86400 sec} \\approx 120 GB/sec \\approx 960 Gb/sec\\)"
+     },
+     {
+      "t": "p",
+      "html": "\\(960Gb/sec\\) is the total required bandwidth. Now, assume that the task is distributed equally among \\(3468 \\ servers\\) to accomplish the task in one day. Thus, the per server bandwidth would be:"
+     },
+     {
+      "t": "p",
+      "html": "\\(\\frac{960Gb/sec}{3468\\ server} \\approx 277 Mb/sec\\ per\\ server\\)"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_9e43f64ece31037e.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "p",
+      "html": "Let's play around with the initial assumptions and see how the estimates change in the following calculator:"
+     },
+     {
+      "t": "h4",
+      "text": "Estimates Calculator for the Web Crawler",
+      "id": ""
      },
      {
       "t": "table",
       "rows": [
        [
-        "Metric",
-        "Value"
+        "Number of Webpages",
+        "5",
+        "Billion"
        ],
        [
-        "Number of web pages",
-        "5 Billion"
+        "Text Content per Webpage",
+        "2070",
+        "KB"
        ],
        [
-        "Text content per page",
-        "2070 KB"
+        "Metadata per Webpage",
+        "500",
+        "Bytes"
        ],
        [
-        "Metadata per page",
-        "500 Bytes"
+        "Total Storage",
+        "10.35",
+        "PB"
        ],
        [
-        "Total storage",
-        "10.35 PB"
+        "Total Traversal Time on One Server",
+        "9.5",
+        "Years"
        ],
        [
-        "Traversal time (1 server)",
-        "9.5 Years"
+        "Servers Required to Perform Traversal in One Day",
+        "3468",
+        "Servers"
        ],
        [
-        "Servers for 1-day traversal",
-        "3,468"
-       ],
-       [
-        "Bandwidth",
-        "≈ 958 Gb/s"
+        "Bandwidth Estimate",
+        "958.33",
+        "Gb/sec"
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Building blocks"
+      "text": "Building blocks we will use",
+      "id": "Building-blocks-we-will-use"
+     },
+     {
+      "t": "p",
+      "html": "Here is the list of the main building blocks we’ll use in our design:"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_7c557ef2ff7f0f21.svg",
+      "alt": "diagram"
      },
      {
       "t": "li",
-      "html": "**Scheduler:** schedules crawling events for URLs."
+      "html": "[**Scheduler**](https://www.educative.io/collection/page/10370001/4941429335392256/6152021643624448) is used to schedule crawling events on the URLs that are stored in its database."
      },
      {
       "t": "li",
-      "html": "**DNS:** resolves IP addresses."
+      "html": "[**DNS**](https://www.educative.io/collection/page/10370001/4941429335392256/5728619204182016) is needed to get the IP address resolution of the web pages."
      },
      {
       "t": "li",
-      "html": "**Cache:** stores fetched documents for quick access."
+      "html": "[**Cache**](https://www.educative.io/collection/page/10370001/4941429335392256/5053577315221504) is utilized in storing fetched documents for quick access by all the processing modules."
      },
      {
       "t": "li",
-      "html": "**Blob store:** stores crawled content."
+      "html": "[**Blob store**](https://www.educative.io/collection/page/10370001/4941429335392256/4862646238576640)’s main application is to store the crawled content."
+     },
+     {
+      "t": "p",
+      "html": "Besides these basic building blocks, our design includes some additional components as well:"
      },
      {
       "t": "li",
-      "html": "**HTML fetcher:** connects to hosts to download content."
+      "html": "The **HTML fetcher** establishes a network communication connection between the crawler and the web hosts."
      },
      {
       "t": "li",
-      "html": "**Service host:** manages worker instances."
+      "html": "The **service host** manages the crawling operation among the workers."
      },
      {
       "t": "li",
-      "html": "**Extractor:** parses URLs and documents from pages."
+      "html": "The **extractor** extracts the embedded URLs and the document from the web page."
      },
      {
       "t": "li",
-      "html": "**Duplicate eliminator:** deduplicates URLs and documents."
+      "html": "The **duplicate eliminator** performs dedup testing on the incoming URLs and the documents."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_6bd0db0ec187f71e.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "p",
+      "html": "In the next lesson, we’ll focus on the high-level and detailed design of a web crawler."
+     }
+    ]
+   },
+   {
+    "name": "Design of a Web Crawler",
+    "title": "Design of a Web Crawler",
+    "slug": "design-of-a-web-crawler",
+    "blocks": [
+     {
+      "t": "h1",
+      "text": "Design of a Web Crawler",
+      "id": ""
+     },
+     {
+      "t": "p",
+      "html": "Get an overview of the building blocks and components of the web crawler system, and learn about the interaction that takes place between them during the design process of a web crawler."
+     },
+     {
+      "t": "li",
+      "html": "DesignComponentsWorkflow"
      },
      {
       "t": "h2",
-      "text": "Design"
+      "text": "Design",
+      "id": "Design"
+     },
+     {
+      "t": "p",
+      "html": "This lesson describes the building blocks and the additional components involved in the design and workflow of the web crawling process with respect to its requirements."
      },
      {
       "t": "h3",
-      "text": "Components"
+      "text": "Components",
+      "id": "Components"
+     },
+     {
+      "t": "p",
+      "html": "Here are the details of the building blocks and the components needed for our design:"
      },
      {
       "t": "li",
-      "html": "**Scheduler:** a priority queue (URL frontier) plus a relational database. The queue orders URLs by **priority** and **update frequency**; the database stores all URLs with those two parameters, populated from user-added URLs and the crawler's extracted URLs."
+      "html": "**Scheduler**: This is one of the key building blocks that schedules URLs for crawling. It’s composed of two units: a priority queue and a relational database.\n\n\n**A priority queue (URL frontier)**: The queue hosts URLs that are made ready for crawling based on the two properties associated with each entry: priority and updates frequency.\n\n\n**Relational database**:  It stores all the URLs along with the two associated parameters mentioned above. The database gets populated by new requests from the following two input streams:\n\n\n\nThe user’s *added URLs*, which include seed and runtime added URLs.\nThe crawler’s *extracted URLs*."
+     },
+     {
+      "t": "p",
+      "html": "Points to Ponder"
+     },
+     {
+      "t": "p",
+      "html": "Can we estimate the size of the priority queue? What are the pros and cons of a centralized and distributed priority queue."
+     },
+     {
+      "t": "h4",
+      "text": "1 of 2",
+      "id": ""
      },
      {
       "t": "li",
-      "html": "**DNS resolver:** maps hostnames to IPs, caching frequently used IPs to reduce latency."
+      "html": "**DNS resolver**: The web crawler needs a DNS resolver to map hostnames to IP addresses for HTML content fetching. Since DNS lookup is a time-consuming process, a better approach is to create a customized DNS resolver and cache frequently-used IP addresses within their time-to-live because they’re bound to change after their time-to-live."
      },
      {
       "t": "li",
-      "html": "**HTML fetcher:** downloads content from the host; primarily HTTP but extendable to other protocols."
+      "html": "**HTML fetcher**: The HTML fetcher initiates communication with the server that’s hosting the URL(s). It downloads the file content based on the underlying communication protocol. We focus mainly on the *HTTP protocol* for textual content, but the *HTML fetcher* is easily extendable to other communication protocols, as is mentioned in the section on the non-functional requirements of the web crawler."
+     },
+     {
+      "t": "p",
+      "html": "How does the crawler handle URLs with variable priorities?"
      },
      {
       "t": "li",
-      "html": "**Service host:** the brain—manages the multi-worker architecture, resolves IPs via DNS, and triggers the HTML fetcher."
+      "html": "**Service host**: This component acts as the brain of the crawler and is composed of worker instances. For simplicity, we will refer to this whole component or a single worker as a crawler. There are three main tasks that this service host/crawler performs:\n\nIt handles the multi-worker architecture of the crawling operation. Based on the availability, each worker communicates with the URL frontier to dequeue the next available URL for crawling.To efficiently achieve this task, it uses a client-side **load balancer** to facilitate the communication among the microservices of the crawler.\nEach worker is responsible for acquiring the DNS resolutions of the incoming URLs from the DNS resolver.\nEach worker acts as a gateway between the scheduler and the HTML fetcher by sending the necessary DNS resolution information to the HTML fetcher for communication initiation."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_ed0632759b7a17dd.svg",
+      "alt": "diagram"
      },
      {
       "t": "li",
-      "html": "**Extractor:** parses pages, sends URLs to the scheduler and content to the Document Input Stream (DIS, e.g., Redis); verified content goes to the blob store."
+      "html": "**Extractor**: Once the HTML fetcher gets the web page, the next step is to extract two things from the webpage: URLs and the content. The extractor sends the extracted URLs directly and the content with the **document input stream (DIS)** to the duplicate eliminator. DIS is a cache that’s used to store the extracted document, so that other components can access and process it. Over here, we can use Redis as our cache choice because of its advanced data structure functionality.\nOnce it’s verified that the duplicates are absent in the data stores, the extractor sends the URLs to the task scheduler that contains the URL frontier and stores the content in blob storage for indexing purposes."
      },
      {
       "t": "li",
-      "html": "**Duplicate eliminator:** checksums each URL and document and compares against stored checksums; matches are discarded, new ones are stored."
+      "html": "**Duplicate eliminator**: Since the web is all interconnected, the probability of two different URLs referring to the same web page or different URLs referring to various web pages having the same content is evident. The crawler needs a component to perform a dedup test to eliminate the risk of exploiting resources by storing and processing the same content twice. The duplicate eliminator calculates the checksum value of each extracted URL and compares it against the URLs checksum data store. If found, it discards the extracted URL. Otherwise, it adds a new entry to the database with the calculated checksum value."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_fe6420314c346a72.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "p",
+      "html": "The duplicate eliminator repeats the same process with the extracted content and adds the new webpage’s checksum value in the document checksum data store for future matchings."
+     },
+     {
+      "t": "p",
+      "html": "Our proposed design for the duplicate eliminator can be made robust against these two issues:"
      },
      {
       "t": "li",
-      "html": "**Blob store:** distributed storage for large volumes of unstructured crawled content."
+      "html": "By using URL redirection, the new URL can pass through the URL dedup test. But, the second stage of the document dedup wouldn’t allow content duplication in the blob storage."
+     },
+     {
+      "t": "li",
+      "html": "By changing just one Byte in a document, the checksum of the modified document is going to come out different than the original one."
+     },
+     {
+      "t": "li",
+      "html": "**Blob store**: Since a web crawler is the backbone of a search engine, storing and indexing the fetched content and relevant metadata is immensely important. The design needs to have a distributed storage, such as a blob store, because we need to store large volumes of unstructured data."
+     },
+     {
+      "t": "p",
+      "html": "The following illustration shows the pictorial representation of the overall web crawler design:"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_572967881f862cef.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h3",
+      "text": "Workflow",
+      "id": "Workflow"
+     },
+     {
+      "t": "li",
+      "html": "**Assignment to a worker**: The crawler (service host) initiates the process by loading a URL from the URL frontier’s priority queue and assigns it to the available worker."
+     },
+     {
+      "t": "li",
+      "html": "**DNS resolution**: The worker sends the incoming URL for DNS resolution. Before resolving the URL, the DNS resolver checks the cache and returns the requested IP address if it’s found. Otherwise, it determines the IP address, sends it back to the worker instance of the crawler, and stores the result in the cache."
+     },
+     {
+      "t": "p",
+      "html": "Point to Ponder"
+     },
+     {
+      "t": "p",
+      "html": "Can we use DFS instead of BFS?"
+     },
+     {
+      "t": "li",
+      "html": "**Communication initiation by the HTML fetcher**: The worker forwards the URL and the associated IP address to the HTML fetcher, which initiates the communication between the crawler and the host server."
+     },
+     {
+      "t": "li",
+      "html": "**Content extraction**: Once the worker establishes the communication, it extracts the URLs and the HTML document from the web page and places the document in a cache for other components to process it."
+     },
+     {
+      "t": "li",
+      "html": "**Dedup testing**: The worker sends the extracted URLs and the document for dedup testing to the duplicate eliminator. The duplicate eliminator calculates and compares the checksum of both the URL and the document with the checksum values that have already been stored.\nThe duplicate eliminator discards the incoming request in case of a match. If there’s no match, it places the newly-calculated checksum values in the respective data stores and gives the go-ahead to the extractor to store the content."
+     },
+     {
+      "t": "li",
+      "html": "**Content storing**: The extractor sends the newly-discovered URLs to the scheduler, which stores them in the database and sets the values for the priority and recrawl frequency variables.\nThe extractor also writes the required portions of the newly discovered document—currently in the DIS—into the database."
+     },
+     {
+      "t": "li",
+      "html": "**Recrawling**: Once a cycle is complete, the crawler goes back to the first point and repeats the same process until the URL frontier queue is empty.\nThe URLs stored in the scheduler’s database have priority and periodicity assigned to them. Enqueuing new URLs into the URL frontier depends on these two factors."
      },
      {
       "t": "quote",
-      "html": "**Point to ponder:** Can we estimate the size of the priority queue? What are the pros and cons of a centralized versus a distributed priority queue?"
+      "html": "**Note:** Because of multiple instances of each service and microservices architecture, our design can make use of client-side load balancing (see [Client-side Load Balancer for Twitter](https://www.educative.io/collection/page/10370001/4941429335392256/5379128533975040))."
+     },
+     {
+      "t": "p",
+      "html": "The following slideshow gives a detailed overview of the web crawler workflow:"
+     },
+     {
+      "t": "p",
+      "html": "Point to Ponder"
+     },
+     {
+      "t": "p",
+      "html": "How frequently does the crawler need to re-crawl?"
+     },
+     {
+      "t": "p",
+      "html": "In the next lesson, we’ll explore some shortcomings in our design and their potential workarounds."
+     }
+    ]
+   },
+   {
+    "name": "Design Improvements of a Web Crawler",
+    "title": "Design Improvements of a Web Crawler",
+    "slug": "design-improvements-of-a-web-crawler",
+    "blocks": [
+     {
+      "t": "h1",
+      "text": "Design Improvements of a Web Crawler",
+      "id": ""
+     },
+     {
+      "t": "p",
+      "html": "Identify the web crawler's design shortcomings and challenges, and make improvements accordingly."
+     },
+     {
+      "t": "li",
+      "html": "Introduction"
+     },
+     {
+      "t": "li",
+      "html": "Design improvements"
+     },
+     {
+      "t": "li",
+      "html": "Crawler trapsClassificationIdentificationSolution"
+     },
+     {
+      "t": "h2",
+      "text": "Introduction",
+      "id": "Introduction"
+     },
+     {
+      "t": "p",
+      "html": "This lesson gives us a detailed rundown of the improvements that are required to enhance the functionality, performance, and security of our web crawler design. We have divided this lesson into two sections:"
+     },
+     {
+      "t": "li",
+      "html": "Functionality and performance enhancement design improvements—extensibility and multi-worker architecture."
+     },
+     {
+      "t": "li",
+      "html": "Security-enhancement design improvements—crawler traps."
+     },
+     {
+      "t": "p",
+      "html": "Let’s dive into these sections."
+     },
+     {
+      "t": "h2",
+      "text": "Design improvements",
+      "id": "Design-improvements"
+     },
+     {
+      "t": "p",
+      "html": "Our current design is simplistic and has some inherent shortcomings and challenges. Let’s highlight them one by one and make some adjustments to our design along the way."
+     },
+     {
+      "t": "li",
+      "html": "**Shortcoming**: Currently, our design supports the HTTP protocol and only extracts textual content. This leads to the question of how we can extend our crawler to facilitate multiple communication protocols and extract various types of files.\n**Adjustment**: Since we have two separate components for serving communication handling and extracting, HTML Fetcher and Extractor, let’s discuss their modifications one by one.\n\n**HTML Fetcher**: We have only discussed the HTTP module in this component so far because of the widely-used HTTP URLs scheme. We can easily extend our design to incorporate other communication protocols like File Transfer Protocol (FTP). The workflow will then have an intermediary step where the crawler invokes the concerned communication module based on the URL’s scheme. The subsequent steps will remain the same.\n**Extractor**: Currently, we only extract the textual content from the downloaded document placed in the Document Input Stream (DIS). This document contains other file types as well, for example, images and videos. If we wish to extract other content from the stored document, we need to add new modules with functionalities to process those media types. Since we use a blob store for content storage, storing the newly-extracted content comprising text, images, and videos won’t be a problem. In addition to adding new extracting modules, we also need to update the database schema accordingly. Keeping in mind this extensibility requirement, using a NoSQL database, MongoDB,  for the content datastore is a better choice."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_8e88c6e5c7bd40f7.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "li",
+      "html": "**Shortcoming**: The current design doesn’t explain how the multi-worker concept integrates into this system.\n**Adjustment**: Every worker needs a URL to work on from the priority queue. Different websites require different times for workers to finish crawling, so each worker will dequeue a new URL upon its availability. We can utilize a **load balancer** between the priority queue and the independent workers to optimize task division among them. It will ensure optimal task division along with providing the fault tolerance capability.\nWe also need to implement the priority queue in a way to ensure no two workers dequeue the same URL while implementing the multi-worker architecture. (Removing this because queues are thread-safe)\nThere are several ways to achieve this multi-worker architecture for our system. Some of them are as follows:\n\n\n**Domain level log**: The crawler assigns one whole domain to a worker. All the URLs branching out of the initial URL are the responsibility of the same crawler. We ensure this by caching the hash of the hostname against the worker ID for guaranteed future assignment to the same worker. This also helps us avoid any redundant crawling of that domain’s web pages by any worker.\nThis approach is best-suited for achieving **reverse URL indexing**, which involves traversing the web address directories in a reversed order. It ensures the storage efficiency of the URL storing process for later use and prevents extensive repetitive string matching processes for duplication testing.\n\n\n**Range division**: The range of URLs given to each crawler; the crawler distributes a range of URLs from the priority queue among workers to avoid clashes. Like the previous approach, the crawler must hash the range associated with each worker.\n\n\n**Per URL crawling**: Queue all the URLs; a worker takes a URL and enqueues the subsequently found URLs into the priority queue. Those new URLs are readily available to crawl through for other workers. To avoid enqueuing multiple similar links that direct to the same web page, we calculate the checksum of the canonicalized URL."
+     },
+     {
+      "t": "h2",
+      "text": "Crawler traps",
+      "id": "Crawler-traps"
+     },
+     {
+      "t": "p",
+      "html": "A **crawler trap** is a URL or a set of URLs that cause indefinite crawler resource exhaustion. This section dedicates itself to the classification, identification, and prevention of crawler traps."
      },
      {
       "t": "h3",
-      "text": "Workflow"
+      "text": "Classification",
+      "id": "Classification"
+     },
+     {
+      "t": "p",
+      "html": "There can be many classification schemes for crawler traps, but let’s classify them based on the URL scheme."
+     },
+     {
+      "t": "p",
+      "html": "Mostly, web crawler traps are the result of poor website structuring, such as:"
      },
      {
       "t": "li",
-      "html": "**Assignment:** the service host loads a URL from the frontier and assigns it to a worker."
+      "html": "**URLs with query parameters**: These query parameters can hold an immense amount of values, all while generating a large number of useless web pages for a single domain: `HTTP://www.abc.com?query`."
      },
      {
       "t": "li",
-      "html": "**DNS resolution:** the worker resolves the URL, checking the cache first."
+      "html": "**URLs with internal links**: These links redirect in the same domain and can create an infinite cycle of redirection between the web pages of a single domain, making the crawler crawl the same content over and over again."
      },
      {
       "t": "li",
-      "html": "**Fetch:** the HTML fetcher opens communication with the host using the resolved IP."
+      "html": "**URLs with infinite calendar pages**: These have never-ending combinations of web pages based on the varying date values, and can create a large number of pointless web pages for a single domain."
      },
      {
       "t": "li",
-      "html": "**Extraction:** the worker extracts URLs and the HTML document, placing the document in a cache."
+      "html": "**URLs for the dynamic content generation**: These are query-based and can generate a massive number of web pages based on the dynamic content resulting from these queries. Such URLs might become a never-ending crawl on a single domain."
      },
      {
       "t": "li",
-      "html": "**Dedup testing:** checksums of URL and document are compared; duplicates are discarded, unique ones proceed to spam classification."
+      "html": "**URLs with repeated/cyclic directories**: They form an indefinite loop of redirections. For example, `HTTP://www.abc.com/first/second/first/second/...`."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_3d44a6687512ccb3.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "p",
+      "html": "Mostly, the crawler traps are unintended because of the poor structuring of the website. Interestingly, crawler traps can also be placed intentionally to dynamically generate an endless series of web pages with the pure purpose of exhausting a crawler’s bandwidth. These traps severely impact the throughput of a crawler and hamper its performance."
+     },
+     {
+      "t": "p",
+      "html": "These crawler traps might be detrimental to the crawler, but they also seriously affect the website’s SEO ranking."
+     },
+     {
+      "t": "h3",
+      "text": "Identification",
+      "id": "Identification"
+     },
+     {
+      "t": "p",
+      "html": "It’s essential to categorize the crawling traps to correctly identify them and think of design adjustments accordingly."
+     },
+     {
+      "t": "p",
+      "html": "There are mainly two layers to the process of identifying a crawler trap:"
      },
      {
       "t": "li",
-      "html": "**Spam classification:** pages that pass dedup are queued; a classifier scores each page and only accepted pages continue to storage."
+      "html": "**Analyzing the URL scheme**: The URLs with a poor URL structure, for example, those with cyclic directories: `HTTP://www.abc.com/first/second/first/second/...` will create crawler traps. Hence, filtering such URLs beforehand will rescue our crawler resources."
      },
      {
       "t": "li",
-      "html": "**Content storing:** new URLs go to the scheduler (with priority and recrawl frequency); accepted document content is written to the database."
+      "html": "**Analyzing the total number of web pages against a domain**: An impossibly large number of web pages against a domain in the URL frontier is a strong indicator of a crawler trap. So, limiting the crawl at such a domain will be of utmost importance."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_b96edc201014b99c.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h3",
+      "text": "Solution",
+      "id": "Solution"
+     },
+     {
+      "t": "p",
+      "html": "Our design lacks details on the responsible crawling mechanism to avoid crawler traps for the identifications described above."
+     },
+     {
+      "t": "p",
+      "html": "Crawling is a resource and time-consuming task, and it’s of extreme importance to efficiently avoid crawler traps in order to achieve timely and helpful crawling. Once the crawler starts communicating with the server for downloading the web page content, there are multiple factors that it needs to take into consideration,  mainly at the HTML-fetcher level. Let’s go over these factors individually."
      },
      {
       "t": "li",
-      "html": "**Recrawling:** the cycle repeats until the frontier is empty; enqueuing depends on priority and periodicity."
+      "html": "The crawler must implement an application-layer logic to counter the crawler traps. This logic might be based on the observed number of web pages exceeding a specified threshold.\nThe crawler must be intelligent enough to limit its crawling at a specific domain after a finite amount of time or web page visits. A crawler should smartly exit a web page and store that URL as a no-go area for future traversals to ensure performance effectiveness."
+     },
+     {
+      "t": "li",
+      "html": "When initiating communication with the web server, the crawler needs to fetch a file named `robots.txt`. This file contains the dos and don’ts for a crawler listed by the web masters. Adhering to this document is an integral part of the crawling process. It also allows the crawler to access certain domain-specified web pages prioritized for crawling, without limiting its access to specific web pages.\nAnother essential component of this document is the revisit frequency instructions for the crawler. A popular website might demand a frequent revisit, contrary to a website that rarely updates its content. This standard of websites communicating with the web crawlers is called the **Robots Exclusion Protocol**. This protocol prevents the crawlers from unnecessarily spending crawling resources on uncrawlable web pages."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_80bae2f61536a57e.svg",
+      "alt": "diagram"
      },
      {
       "t": "quote",
-      "html": "**Point to ponder:** Can we use DFS instead of BFS?"
+      "html": "The `robots.txt` file doesn’t protect crawlers from malicious or intended crawler traps. The other explained mechanisms must handle those traps."
+     },
+     {
+      "t": "li",
+      "html": "Since each domain has a limited incoming and outgoing bandwidth allocation, the crawler needs to be polite enough to limit its crawling at a specific domain. Instead of having a static crawl speed for every domain, a better approach is to adjust the crawl speed based on a domain’s **Time to First Byte** (**TTFB**) value. The higher the TTFB value, the slower the server. And so, crawling that domain too fast might lead to more time-out requests and incomplete crawling."
      },
      {
       "t": "p",
-      "html": "Given the microservices architecture, the design can use client-side load balancing to distribute requests across crawler instances."
-     },
+      "html": "These modifications in the design will ensure a crawler capable of avoiding crawler traps and hence optimizing resources’ usage."
+     }
+    ]
+   },
+   {
+    "name": "Evaluation of  Web Crawler's Design",
+    "title": "Evaluation of  Web Crawler's Design",
+    "slug": "evaluation-of-web-crawler-s-design",
+    "blocks": [
      {
-      "t": "h2",
-      "text": "Design improvements"
-     },
-     {
-      "t": "li",
-      "html": "**Protocols:** add modules to the HTML fetcher for other protocols (e.g., FTP), selected by URL scheme."
-     },
-     {
-      "t": "li",
-      "html": "**Media:** add extractor modules for non-text media (images, video) from the DIS, stored in the blob store."
-     },
-     {
-      "t": "li",
-      "html": "**Work distribution:** assign whole domains to workers by hashing the hostname (prevents redundant crawling, enables reverse URL indexing), divide URL ranges, or crawl per URL with collision coordination."
-     },
-     {
-      "t": "h2",
-      "text": "Crawler traps"
+      "t": "h1",
+      "text": "Evaluation of  Web Crawler's Design",
+      "id": ""
      },
      {
       "t": "p",
-      "html": "A crawler trap is a URL structure that causes indefinite crawling and exhausts resources. Traps are often accidental (poor site structure) but can be malicious; they waste throughput and hurt SEO."
+      "html": "Evaluate the proposed design of the web crawler system based on the fulfillment of its non-functional requirements."
+     },
+     {
+      "t": "li",
+      "html": "Reviewing design requirementsScalabilityExtensibility and modularityConsistencyPerformanceScheduling"
+     },
+     {
+      "t": "li",
+      "html": "Conclusion"
+     },
+     {
+      "t": "h2",
+      "text": "Reviewing design requirements",
+      "id": "Reviewing-design-requirements"
+     },
+     {
+      "t": "p",
+      "html": "Let’s evaluate how our design meets the non-functional requirements of the proposed system."
      },
      {
       "t": "h3",
-      "text": "Classification"
-     },
-     {
-      "t": "li",
-      "html": "Query parameters creating useless page variations."
-     },
-     {
-      "t": "li",
-      "html": "Internal links forming infinite redirection loops."
-     },
-     {
-      "t": "li",
-      "html": "Calendar pages with infinite date combinations."
-     },
-     {
-      "t": "li",
-      "html": "Dynamic content generated from queries."
-     },
-     {
-      "t": "li",
-      "html": "Cyclic directories (e.g., `/first/second/first/second/...`)."
-     },
-     {
-      "t": "h3",
-      "text": "Identification"
-     },
-     {
-      "t": "li",
-      "html": "Analyze the URL scheme for patterns such as cyclic directories."
-     },
-     {
-      "t": "li",
-      "html": "Flag domains with an implausible number of pages."
-     },
-     {
-      "t": "h3",
-      "text": "Solution"
-     },
-     {
-      "t": "li",
-      "html": "**Application logic:** cap crawling per domain by page count or depth; mark no-go areas."
-     },
-     {
-      "t": "li",
-      "html": "**Robots exclusion protocol:** fetch and obey `robots.txt` (allowed pages, revisit frequency)."
-     },
-     {
-      "t": "li",
-      "html": "**Politeness:** adjust crawl speed to a domain's time-to-first-byte; slower servers get slower crawls."
-     },
-     {
-      "t": "h2",
-      "text": "AI-powered spam filtering before indexing"
+      "text": "Scalability",
+      "id": "Scalability"
      },
      {
       "t": "p",
-      "html": "Many pages exist only to manipulate search rankings through keyword stuffing, scraped content, or hidden links. Dedup only catches exact copies; a spam page can be original and still be spam, so detection needs a **classifier** trained on labeled examples (page structure, text quality, link behavior)."
+      "html": "Our design states that scaling our system horizontally is vital. Therefore, the proposed design incorporates the following design choices to meet the scalability requirements:"
      },
      {
       "t": "li",
-      "html": "**Asynchronous classification:** after dedup, pages go on a classification queue consumed by a separate pool of classifier workers, so fetching and politeness are unaffected; if classifiers fall behind, pages wait rather than being lost."
+      "html": "The system is scalable to handle the ever-increasing number of URLs. It includes all the required resources, including schedulers, web crawler workers, HTML fetchers, extractors, and blob stores, which are added/removed on demand."
      },
      {
       "t": "li",
-      "html": "**Scores and policy:** the classifier returns a spam probability; a policy maps it to **index** (low score), **exclude** (very high), or **defer/review** (uncertain, stored for recheck)."
+      "html": "In the case of a distributed URL frontier, the system utilizes consistent hashing to distribute the hostnames among various crawling workers, where each worker is running on a server. With this, adding or removing a crawler server isn’t a problem."
      },
      {
-      "t": "li",
-      "html": "**Decision records:** store the decision, score, and model version with each URL so pages can be re-queued on recrawl or model upgrade, and results are reproducible."
-     },
-     {
-      "t": "h2",
-      "text": "Crawling responsibly for AI training data"
+      "t": "h3",
+      "text": "Extensibility and modularity",
+      "id": "Extensibility-and-modularity"
      },
      {
       "t": "p",
-      "html": "Crawlers now also collect text to train and ground large language models. AI crawlers such as OpenAI's GPTBot are controlled via robots.txt by user agent, and tokens like Google-Extended opt a site out of AI training without affecting search indexing. The design applies rules per user agent, records which policy allowed each page, rechecks before use, and filters out personal data and low-quality or duplicate text before training."
+      "html": "So far, our design is only focusing on a particular type of communication protocol: HTTP. But according to our non-functional requirements, our system’s design should facilitate the inclusion of other network communication protocols like FTP."
      },
      {
-      "t": "h2",
-      "text": "Requirements compliance"
+      "t": "p",
+      "html": "To achieve this extensibility, we only need to add additional modules for the newly required communication protocols in the HTML fetcher. The respective modules will then be responsible for making and maintaining the required communications with the host servers."
+     },
+     {
+      "t": "p",
+      "html": "Along the same lines, we expect our design to extend its functionality for other MIME types as well. The modular approach for different MIME schemes facilitates this requirement. The worker will call the associated MIME’s processing module to extract the content from the document stored in the DIS."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/diagram_c694d6d1fbefc277.svg",
+      "alt": "diagram"
+     },
+     {
+      "t": "h3",
+      "text": "Consistency",
+      "id": "Consistency"
+     },
+     {
+      "t": "p",
+      "html": "Our system consists of several crawling workers. Data consistency among crawled content is crucial. So, to avoid data inconsistency and crawl duplication, our system computes the checksums of URLs and documents and compares them with the existing checksums of the URLs and documents in the *URL* and *document checksum* data stores, respectively."
+     },
+     {
+      "t": "p",
+      "html": "Apart from deduplication, to ensure the data consistency by fault-tolerance conditions, all the servers can checkpoint their states to a backup service, such as Amazon S3 or an offline disk, regularly."
+     },
+     {
+      "t": "h3",
+      "text": "Performance",
+      "id": "Performance"
+     },
+     {
+      "t": "p",
+      "html": "Our web crawler’s performance depends on the following factors:"
+     },
+     {
+      "t": "li",
+      "html": "**URLs crawled per second**: We can improve this factor by adding new workers to the system."
+     },
+     {
+      "t": "li",
+      "html": "**Utilizing blob storage for content storing**: This ensures higher throughput for the massive amount of unstructured data. It also indicates a fast retrieval of the stored content, because a single blob can support up to 500 requests per second."
+     },
+     {
+      "t": "li",
+      "html": "**Efficient implementation of the `robots.txt` file guideline**: We can implement this performance factor by having an application-layer logic of setting the highest precedence of `robots.txt` guidelines while crawling."
+     },
+     {
+      "t": "li",
+      "html": "**Self-throttling**: We can have various application-level checks to ensure that our web crawler doesn’t hamper the performance of the website host servers by exhausting their resources."
      },
      {
       "t": "table",
@@ -35953,37 +36421,59 @@
        ],
        [
         "Scalability",
-        "Add/remove servers on demand; consistent hashing; regular S3 backups."
+        "Addition/removal of different servers based on the increase/decrease in loadConsistent hashing to manage server's addition and removalRegular backup of the servers in Amazon S3 backup service to achieve fault tolerance"
        ],
        [
-        "Extensibility",
-        "New protocol modules in the HTML fetcher; new MIME modules in the extractor."
+        "Extensibility and Modularity",
+        "Addition of a newer communication protocol module in the HTML fetcherAddition of new MIME schemes while processing the downloaded document in DIS"
        ],
        [
         "Consistency",
-        "Checksums of URLs and documents compared against stored values."
-       ],
-       [
-        "Spam filtering",
-        "Async classification queue off the fetch path; defer uncertain pages; store score + model version."
+        "Calculation and comparison of checksums of URLs and Documents in the respective datastores"
        ],
        [
         "Performance",
-        "More workers; blob storage; high precedence for robots.txt; self-throttling."
+        "Increasing the number of workers performing the crawlBlob stores for storing the contentHigh priority to robots.txt file guidelines while crawlingSelf-throttle at a domain while crawling"
        ],
        [
         "Scheduling",
-        "Default per-URL recrawl frequency, or separate priority queues."
+        "Pre-defined default recrawl frequency, orSeparate queues and their associated frequencies for various priority URLs"
        ]
       ]
      },
      {
-      "t": "h2",
-      "text": "Conclusion"
+      "t": "h3",
+      "text": "Scheduling",
+      "id": "Scheduling"
      },
      {
       "t": "p",
-      "html": "The web crawler is a multi-worker, microservices design. Its noteworthy features are: identification and handling of crawler traps; extensible HTML fetching and content extraction modules; and spam classification before indexing that runs off the fetch path so throughput and politeness are unaffected."
+      "html": "As was established previously, we may need to recrawl URLs on various frequencies. These frequencies are determined by the application of the URL.We can determine the frequency of recrawl in two different ways:"
+     },
+     {
+      "t": "li",
+      "html": "We can assign a default or a specific recrawling frequency to each URL. This assignment depends on the application of the URL defining the priority. A default frequency is assigned to the standard-priority URLs and a higher recrawl frequency is given to the higher-priority URLs.\nBased on each URL’s associated recrawl frequency, we can decide to enqueue URLs in the priority queue from the scheduler’s database. The priority defines the place of a URL in the queue."
+     },
+     {
+      "t": "li",
+      "html": "The second method is to have separate queues for various priority URLs, use URLs from high-priority queues first, and subsequently move to the lower-priority URLs."
+     },
+     {
+      "t": "h2",
+      "text": "Conclusion",
+      "id": "Conclusion"
+     },
+     {
+      "t": "p",
+      "html": "The web crawler system entails a multi-worker design that uses a microservices architecture. Besides achieving the basic crawling functionality, our design provides insights into the potential shortcomings and challenges associated with our design and further rectifies them with appropriate design modifications. The noteworthy features of our design are as follows:"
+     },
+     {
+      "t": "li",
+      "html": "Identification and design modification for crawler traps"
+     },
+     {
+      "t": "li",
+      "html": "Extensibility of HTML fetching and content extraction modules"
      }
     ]
    }
