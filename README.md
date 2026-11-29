@@ -5,6 +5,14 @@ Interview for Engineers & Managers* course. Content was extracted from the sourc
 repository's saved lesson pages into a single `content.json` and rendered by a lightweight
 static app (no build step, no external/CDN dependencies).
 
+## Live Demo
+
+**Deployed URL:** https://jsavinash.github.io/system-design/
+
+The site is published automatically to GitHub Pages on every push to `main`
+(see [Deployment](#deployment) below). The live site is the `site/` directory served
+as-is — no build step.
+
 ## Features
 
 - **Educative-style design** — layout and typography matched to the live Educative course:
@@ -46,6 +54,25 @@ python3 -m http.server 8000
 Any static host works too (GitHub Pages, Netlify, Vercel, S3, etc.) — just upload the
 contents of the `site/` folder.
 
+## Deployment
+
+This repository **is** the `site/` directory (its contents live at the repo root), so
+GitHub Pages serves it directly.
+
+- **Live URL:** https://jsavinash.github.io/system-design/
+- **How it deploys:** `.github/workflows/deploy.yml` runs on every push to `main`. It uses
+  `actions/configure-pages` (with `enablement: true`, so Pages is turned on automatically),
+  uploads the repository root as the Pages artifact, and deploys it.
+- **First-time setup:** nothing manual is required — the workflow enables Pages itself. If
+  you prefer to configure it by hand: *Settings → Pages → Build and deployment → Source:
+  GitHub Actions*.
+- **Local preview** of the exact deployed output:
+  ```bash
+  cd site
+  python3 -m http.server 8000
+  # open http://localhost:8000
+  ```
+
 ## Files
 
 | File           | Purpose                                                    |
@@ -56,6 +83,7 @@ contents of the `site/` folder.
 | `content.json` | Extracted lesson content (chapters → lessons → blocks)     |
 | `assets/img/`  | Extracted, optimized SVG diagrams                          |
 | `assets/katex/`| Bundled KaTeX (CSS, JS, fonts) for formula rendering        |
+| `.github/workflows/deploy.yml` | GitHub Pages deploy workflow (auto-enables Pages) |
 
 ## Regenerating content
 
