@@ -42164,82 +42164,218 @@
     "blocks": [
      {
       "t": "p",
-      "html": "An AI-powered code assistant suggests and generates code inside a developer’s workflow. It must be fast, context-aware, and safe, and it fits into the editor as a low-latency sidecar."
+      "html": "Learn to design an AI-powered code assistant that suggests, explains, and edits code inside the developer’s editor."
      },
      {
       "t": "h2",
-      "text": "What it must do"
-     },
-     {
-      "t": "li",
-      "html": "Provide completions and chat about code."
-     },
-     {
-      "t": "li",
-      "html": "Use repository context (files, symbols, history)."
-     },
-     {
-      "t": "li",
-      "html": "Respect privacy and licensing."
-     },
-     {
-      "t": "li",
-      "html": "Stay fast enough to not break flow."
-     },
-     {
-      "t": "h2",
-      "text": "Why it is hard"
+      "text": "AI-Powered Code Assistant"
      },
      {
       "t": "p",
-      "html": "Context is large and latency must be tiny. The assistant must retrieve the right code, fit it in the context window, and generate quickly, all while avoiding leaking secrets or copyrighted code."
+      "html": "An AI-powered code assistant is a developer tool that uses large language models to autocomplete code, answer questions about a codebase, and perform multi-step edits. Unlike classic autocomplete that relies on symbol tables and static analysis, it predicts semantically meaningful code from a model trained on large code corpora."
+     },
+     {
+      "t": "p",
+      "html": "Modern assistants such as GitHub Copilot support three modes behind one product: **autocomplete** (inline suggestions), **chat** (questions and explanations with references), and **agent** (reads and edits files, runs commands, and opens pull requests). Serving millions of developers makes this a distributed-systems problem: low-latency inference, high availability, and careful context management."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about scale, latency, and privacy. There are many interesting questions about an AI code assistant:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How does it work, and what context does it use?"
+     },
+     {
+      "t": "li",
+      "html": "What are the different types of components involved?"
+     },
+     {
+      "t": "li",
+      "html": "How does it return suggestions in a few hundred milliseconds?"
+     },
+     {
+      "t": "li",
+      "html": "How does it keep source code private and secure?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of an AI-powered code assistant to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design an AI-powered code assistant?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design of the assistant into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/47/1)**: We’ll identify functional and non-functional requirements, and estimate the resources needed."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/47/2)**: We’ll present the high-level architecture and the essential APIs."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/47/3)**: We’ll describe the context pipeline, model serving, and the agent loop in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/47/4)**: We’ll evaluate the design against non-functional requirements and discuss trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our version of the assistant."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Real-time completion:** return inline suggestions within a strict latency budget (p50 ≈ 300 ms, p95 < 500 ms)."
+     },
+     {
+      "t": "li",
+      "html": "**Context-aware suggestions:** use the current file, cursor position, open tabs, imports, and repository index."
+     },
+     {
+      "t": "li",
+      "html": "**Chat and explanation:** answer questions with file/line references."
+     },
+     {
+      "t": "li",
+      "html": "**Agent mode:** read and edit files, run approved commands, and open a pull request."
+     },
+     {
+      "t": "li",
+      "html": "**Multi-language support:** handle 10+ languages via a multilingual model."
+     },
+     {
+      "t": "li",
+      "html": "**Feedback loop:** capture accept/reject signals for telemetry and fine-tuning."
+     },
+     {
+      "t": "h2",
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Low latency:** suggestions must arrive before the developer resumes typing (time-to-first-token dominates)."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** the completion path must stay up; a late suggestion is never shown."
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** millions of developers, per-region inference."
+     },
+     {
+      "t": "li",
+      "html": "**Privacy and security:** code stays within policy; content exclusion, short-lived prompts, data residency."
+     },
+     {
+      "t": "li",
+      "html": "**Cost:** tokens and GPU-seconds are the bill; maximize useful work per accelerator-second."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Context retrieval",
-        "Find relevant code and symbols."
+        "Developers (scale)",
+        "Millions"
        ],
        [
-        "Streaming",
-        "Token-by-token suggestions."
+        "Completion requests",
+        "Many per developer per hour"
        ],
        [
-        "Caching",
-        "Reuse results for similar contexts."
+        "Autocomplete budget",
+        "p50 ≈ 300 ms, p95 < 500 ms"
        ],
        [
-        "Policy filters",
-        "Block secrets and disallowed code."
+        "Prompt size",
+        "4K–8K tokens (FIM + repo snippets)"
+       ],
+       [
+        "Completion model",
+        "Small, code-specialized (~3–7B)"
+       ],
+       [
+        "Chat/agent model",
+        "Larger (~70B+), higher latency tolerated"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-ai-powered-code-assistant",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "System Design of an AI-Powered Code Assistant",
-    "title": "System Design of an AI-Powered Code Assistant",
-    "slug": "system-design-of-an-ai-powered-code-assistant",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs an AI code assistant with an editor client, a context service, and a streaming inference backend."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**IDE plugin / language server:** collects context and renders suggestions."
+     },
+     {
+      "t": "li",
+      "html": "**Context engine:** retrieval + ranking over the repository index."
+     },
+     {
+      "t": "li",
+      "html": "**Model gateway:** routing, auth, and policy enforcement."
+     },
+     {
+      "t": "li",
+      "html": "**Inference fleet:** small model for completion, large model for chat/agent."
+     },
+     {
+      "t": "li",
+      "html": "**Index:** lexical, symbol, and semantic (embedding) index of the repo."
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "The system has a low-latency completion path and a higher-latency chat/agent path, sharing one context and policy layer."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -42249,59 +42385,265 @@
         "Responsibility"
        ],
        [
-        "Editor plugin",
-        "Capture context and show suggestions."
+        "IDE plugin",
+        "Capture prefix/suffix, open tabs, and edits; render suggestions."
        ],
        [
-        "Context service",
-        "Retrieve relevant files and symbols."
+        "Context engine",
+        "Retrieve and rank relevant snippets (local + repo index)."
        ],
        [
-        "LLM gateway",
-        "Route and stream completions."
+        "Model gateway",
+        "Authenticate, apply content exclusion, and route to a model."
        ],
        [
         "Inference fleet",
-        "Generate code tokens."
+        "Run the completion model or the chat/agent model."
        ],
        [
-        "Policy engine",
-        "Filter secrets and licenses."
+        "Indexer",
+        "Keep a lexical/symbol/semantic index fresh via webhooks."
+       ],
+       [
+        "Policy service",
+        "Enforce permissions, content exclusion, and residency."
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Detailed design"
+      "text": "Core APIs"
+     },
+     {
+      "t": "pre",
+      "text": "POST /v1/completions   { repo, file, prefix, suffix, language }\nPOST /v1/chat          { repo, messages, context }\nPOST /v1/agent/run     { repo, task, allowed_tools }"
+     },
+     {
+      "t": "p",
+      "html": "Completions return a streamed suggestion; chat returns referenced answers; the agent returns structured edits and a pull request."
+     },
+     {
+      "t": "h2",
+      "text": "Two paths, two models"
+     },
+     {
+      "t": "p",
+      "html": "Completion is a **latency game** and uses a small, code-specialized model; chat and agent are a **quality game** and use a larger model where another 500 ms is acceptable. Using one model for both compromises both."
+     },
+     {
+      "t": "h2",
+      "text": "Context sources"
      },
      {
       "t": "li",
-      "html": "The plugin sends a compact context (open file, nearby symbols) to the context service."
+      "html": "Current file prefix/suffix around the cursor (Fill-in-the-Middle)."
      },
      {
       "t": "li",
-      "html": "The service retrieves additional relevant code and assembles a prompt within budget."
+      "html": "Neighboring open tabs and recently edited files."
      },
      {
       "t": "li",
-      "html": "The gateway streams tokens back; the plugin renders them as an inline suggestion."
+      "html": "Import graph and symbol definitions from a language server."
      },
      {
       "t": "li",
-      "html": "A policy engine redacts secrets and blocks disallowed outputs."
+      "html": "Semantically similar code from the embedding index (RAG)."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail the context pipeline, the latency budget, serving, and the agent loop."
+     },
+     {
+      "t": "h2",
+      "text": "Context pipeline"
+     },
+     {
+      "t": "p",
+      "html": "The plugin debounces keystrokes (~tens of ms), extracts prefix and suffix, gathers neighboring tabs and imports, and asks the context engine for 5–10 ranked snippets (~50 lines each). The total prompt fits in 4K–8K tokens."
+     },
+     {
+      "t": "h2",
+      "text": "Autocomplete latency budget"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Stage",
+        "Budget"
+       ],
+       [
+        "Debounce",
+        "~30 ms"
+       ],
+       [
+        "Context assembly",
+        "~60 ms"
+       ],
+       [
+        "Tokenization",
+        "~10 ms"
+       ],
+       [
+        "Time-to-first-token (prefill)",
+        "~150–200 ms"
+       ],
+       [
+        "Stream first chunk",
+        "~10 ms"
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "html": "The model owns only part of the budget; context assembly competes directly with inference, so the editor must gather context deliberately."
+     },
+     {
+      "t": "h2",
+      "text": "Serving"
+     },
+     {
+      "t": "li",
+      "html": "**Per-region inference fleets** avoid transcontinental hops."
+     },
+     {
+      "t": "li",
+      "html": "**Prefix caching** reuses prefill across consecutive completions."
+     },
+     {
+      "t": "li",
+      "html": "**Model routing** sends easy requests to a small model and hard ones to a large model."
+     },
+     {
+      "t": "li",
+      "html": "**Autoscaling with a queue** absorbs spikes while capacity loads."
+     },
+     {
+      "t": "h2",
+      "text": "Chat and agent"
+     },
+     {
+      "t": "p",
+      "html": "Chat retrieves a broader context (8K tokens), applies a sliding conversation window, and streams from the larger model. The agent runs a bounded loop: plan → read files → run approved tools → edit → run tests → open a PR, with every action logged and gated by policy."
+     },
+     {
+      "t": "h2",
+      "text": "Security and privacy"
+     },
+     {
+      "t": "li",
+      "html": "Content exclusion (path/glob rules, `.copilotignore`) and secret scanning before inference."
+     },
+     {
+      "t": "li",
+      "html": "Prompts are short-lived and not retained for training on enterprise plans."
+     },
+     {
+      "t": "li",
+      "html": "Data residency and access control enforced at the gateway; fail closed on cache miss."
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the non-functional requirements and discuss trade-offs."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Low latency",
+        "Small model, prefix cache, per-region fleets, streaming."
+       ],
+       [
+        "Availability",
+        "Redundant fleets, graceful degradation, late suggestions hidden."
+       ],
+       [
+        "Scalability",
+        "Horizontal scale, model routing, regional indexes."
+       ],
+       [
+        "Privacy",
+        "Content exclusion, short-lived prompts, residency, ACLs."
+       ],
+       [
+        "Cost",
+        "Right-size model per request, cache, batch."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Evaluation harness"
+     },
+     {
+      "t": "li",
+      "html": "**Static eval:** held-out repos, mask a line, measure exact-match/BLEU (cheap CI gate)."
+     },
+     {
+      "t": "li",
+      "html": "**Compile/lint check:** run the language server/linter on emitted code; track error rate."
+     },
+     {
+      "t": "li",
+      "html": "**Online accept rate:** A/B test model versions; the primary gold-standard metric."
      },
      {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Context richness vs. latency and cost is the core trade-off. Retrieve just enough, cache aggressively, and stream so the developer is never blocked."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Local vs. server index",
+        "Privacy and speed vs. cross-developer features."
+       ],
+       [
+        "One model vs. two",
+        "Simplicity vs. latency/quality per path."
+       ],
+       [
+        "Context length",
+        "Capability vs. prefill latency and cost."
+       ],
+       [
+        "Agent autonomy",
+        "Productivity vs. safety and review overhead."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "Completion is a latency game, chat is a quality game. Win completion with a small model, cache, and per-region serving; win chat and agent with retrieval, a larger model, and policy-gated tools."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-of-an-ai-powered-code-assistant",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
