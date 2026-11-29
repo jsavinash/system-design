@@ -40818,64 +40818,329 @@
     "blocks": [
      {
       "t": "p",
-      "html": "AI/ML systems need a data infrastructure that can ingest, store, transform, and serve data for training and inference at scale. It is the foundation beneath every model."
+      "html": "Every model is only as good as the data that feeds it. A data infrastructure for AI/ML ingests raw data, transforms it into features and labeled datasets, and serves it consistently to both training and inference. The AI twist is that the same data must be **reproducible** for training and **fresh** for serving, and the labels that teach the model are often the scarcest and slowest part of the pipeline."
      },
      {
       "t": "h2",
-      "text": "What it must do"
+      "text": "Requirements"
+     },
+     {
+      "t": "h3",
+      "text": "Functional requirements"
      },
      {
       "t": "li",
-      "html": "Ingest batch and streaming data."
+      "html": "Ingest batch and streaming data from many sources."
      },
      {
       "t": "li",
-      "html": "Store raw and curated data reliably."
+      "html": "Store raw and curated data durably and queryably."
      },
      {
       "t": "li",
-      "html": "Transform data into features and datasets."
+      "html": "Transform data into features and versioned, labeled training datasets."
      },
      {
       "t": "li",
-      "html": "Serve training data and online features with low latency."
+      "html": "Serve low-latency features for inference and bulk history for training."
+     },
+     {
+      "t": "li",
+      "html": "Track lineage and support backfills when definitions change."
+     },
+     {
+      "t": "h3",
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Freshness:** online features reflect recent events within seconds."
+     },
+     {
+      "t": "li",
+      "html": "**Reproducibility:** a training set is reconstructable from a snapshot."
+     },
+     {
+      "t": "li",
+      "html": "**Correctness:** no training/serving skew and no label leakage."
+     },
+     {
+      "t": "li",
+      "html": "**Scale:** thousands to millions of events per second."
+     },
+     {
+      "t": "li",
+      "html": "**Cost:** storage and compute tiered by access pattern."
      },
      {
       "t": "h2",
-      "text": "Why it is hard"
+      "text": "Where training data comes from"
      },
      {
       "t": "p",
-      "html": "Training needs huge, consistent snapshots; inference needs fresh, low-latency features. The same data must be both reproducible and current, and pipelines must handle schema drift and late data."
-     },
-     {
-      "t": "h2",
-      "text": "Key concepts"
+      "html": "Labels are the scarcest thing in an ML system. A label is the correct answer for one example—did the user click, was this fraud, is this summary good. The real question has three parts: what produces a label, how long it takes to arrive, and what it costs."
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Source",
+        "Example",
+        "Cost",
+        "Delay"
        ],
        [
-        "Data lake / warehouse",
-        "Durable, queryable storage."
+        "User behavior",
+        "Click, purchase, skip",
+        "Free",
+        "Seconds–minutes"
        ],
        [
-        "Stream processing",
-        "Fresh, incremental features."
+        "Business outcome",
+        "Chargeback, refund, cancellation",
+        "Free but rare",
+        "Days–months"
+       ],
+       [
+        "Human annotation",
+        "Reviewer marks content harmful",
+        "Dollars per item",
+        "Hours–days"
+       ],
+       [
+        "Rules / heuristics",
+        "Flag transactions over a threshold",
+        "Cheap, noisy",
+        "Instant"
+       ],
+       [
+        "Model generated",
+        "A larger model labels for a smaller one",
+        "Token cost",
+        "Minutes"
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "html": "Most production systems combine several: behavior labels give volume, and a smaller human-labeled set measures the noisy ones. **Label delay decides the design**—a click arrives in seconds so a feed model retrains daily, while a fraud chargeback can arrive 60 days later, so today's model is trained on a two-month-old world. Long delays force a proxy label, label-independent monitoring, and a slower retraining cadence."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Plane",
+        "Responsibility"
+       ],
+       [
+        "Ingestion",
+        "Batch loads and event streams (Kafka/Kinesis)."
+       ],
+       [
+        "Raw storage",
+        "Data lake (object storage) for immutable raw data."
+       ],
+       [
+        "Processing",
+        "Spark/Flink for batch and stream transforms."
+       ],
+       [
+        "Warehouse",
+        "Curated, columnar, queryable tables."
        ],
        [
         "Feature store",
-        "Consistent offline/online features."
+        "Consistent offline and online features."
        ],
        [
-        "Lineage",
-        "Track data origin and transformations."
+        "Labeling",
+        "Guidelines, routing, and quality control for labels."
+       ],
+       [
+        "Serving",
+        "Training reads and low-latency inference reads."
        ]
       ]
+     },
+     {
+      "t": "h2",
+      "text": "Batch and streaming paths"
+     },
+     {
+      "t": "li",
+      "html": "**Batch:** high-throughput, correct, reproducible; builds training sets and backfills."
+     },
+     {
+      "t": "li",
+      "html": "**Streaming:** low-latency, incremental; keeps online features fresh."
+     },
+     {
+      "t": "li",
+      "html": "Both paths write to the **same feature definitions** so training and serving never diverge."
+     },
+     {
+      "t": "h2",
+      "text": "The feature store"
+     },
+     {
+      "t": "p",
+      "html": "A feature is a number the model reads as input. Without a feature store the same feature is written twice—once in SQL for training, once in application code for serving—and the two drift. The model then sees a different world in production than in training. This is **training/serving skew**, the most common and most silent production failure in ML."
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Aspect",
+        "Offline store",
+        "Online store"
+       ],
+       [
+        "Holds",
+        "Full history, all versions",
+        "Latest value per key"
+       ],
+       [
+        "Shape",
+        "Columnar (warehouse/lake)",
+        "Key-value (Redis/DynamoDB)"
+       ],
+       [
+        "Read pattern",
+        "Large scans over time ranges",
+        "Point lookups by entity id"
+       ],
+       [
+        "Reader",
+        "Training and backfill jobs",
+        "The serving path"
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "html": "**Point-in-time correctness** is the hardest requirement: a training row for an event last month must contain feature values as they were then, not today's, or the future leaks into training. The offline store keeps every value with a valid-from timestamp and joins the latest value **as of the event time**."
+     },
+     {
+      "t": "h3",
+      "text": "Freshness tiers"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Tier",
+        "Refresh",
+        "Example"
+       ],
+       [
+        "Batch",
+        "Hourly or daily",
+        "30-day order count"
+       ],
+       [
+        "Streaming",
+        "Seconds",
+        "Clicks in the last five minutes"
+       ],
+       [
+        "Request time",
+        "Not stored",
+        "Current search text, device"
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Data labeling and quality"
+     },
+     {
+      "t": "p",
+      "html": "When humans produce labels, quality is bounded by **guideline clarity**, not worker effort. Layered checks make quality measurable without inspecting every label:"
+     },
+     {
+      "t": "li",
+      "html": "**Gold items** with a known answer, mixed invisibly into the queue, score each reviewer."
+     },
+     {
+      "t": "li",
+      "html": "**Overlap**: send a share of items to 2–3 reviewers and track the agreement rate."
+     },
+     {
+      "t": "li",
+      "html": "**Adjudication** by a senior reviewer resolves disagreements."
+     },
+     {
+      "t": "li",
+      "html": "**Active learning**: label the model's uncertain cases first—far more accuracy per dollar than random labeling."
+     },
+     {
+      "t": "li",
+      "html": "**Version the guideline**: old labels describe the old rule; mixing them teaches contradictions."
+     },
+     {
+      "t": "h2",
+      "text": "Storage and lineage"
+     },
+     {
+      "t": "li",
+      "html": "Partition the lake by **time** and **entity**; use columnar formats (Parquet)."
+     },
+     {
+      "t": "li",
+      "html": "Keep raw data **immutable**; tier hot SSD for recent data and cold storage for history."
+     },
+     {
+      "t": "li",
+      "html": "Record **lineage** for every dataset and feature; validate schemas on ingest."
+     },
+     {
+      "t": "li",
+      "html": "Backfill is the expensive operation—version definitions and never change one in place."
+     },
+     {
+      "t": "h2",
+      "text": "Trade-offs"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Freshness",
+        "Streaming is fresh but costly; batch is cheap but stale."
+       ],
+       [
+        "Reproducibility",
+        "Snapshots cost storage but enable exact re-runs."
+       ],
+       [
+        "Feature store",
+        "Removes skew but is one more system to run; backfills are costly."
+       ],
+       [
+        "Shared features",
+        "Reuse across models, but one bad backfill affects every reader."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "Define each feature once. Training reads history with a point-in-time join; serving reads the latest value in under 10 ms. If the two compute features differently, no model architecture can save you."
+     },
+     {
+      "t": "h2",
+      "text": "Summary"
+     },
+     {
+      "t": "p",
+      "html": "A scalable AI/ML data infrastructure separates a reproducible batch path from a fresh streaming path and unifies them in a feature store, while a labeling pipeline supplies trustworthy labels with measurable quality. Partition and tier storage, enforce point-in-time correctness, version guidelines and definitions, track lineage, and treat training/serving consistency as a first-class requirement."
      }
     ],
     "href": "/courses/grokking-the-system-design-interview/system-design-data-infrastructure-for-ai-ml-systems",
