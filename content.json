@@ -42370,6 +42370,11 @@
     "slug": "high-level-design",
     "blocks": [
      {
+      "t": "img",
+      "src": "assets/img/ai_code_assistant_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
       "t": "p",
       "html": "The system has a low-latency completion path and a higher-latency chat/agent path, sharing one context and policy layer."
      },
@@ -42431,6 +42436,11 @@
       "html": "Completion is a **latency game** and uses a small, code-specialized model; chat and agent are a **quality game** and use a larger model where another 500 ms is acceptable. Using one model for both compromises both."
      },
      {
+      "t": "img",
+      "src": "assets/img/ai_code_assistant_paths.svg",
+      "alt": "Completion vs chat/agent paths"
+     },
+     {
       "t": "h2",
       "text": "Context sources"
      },
@@ -42457,6 +42467,11 @@
     "title": "Detailed Design",
     "slug": "detailed-design",
     "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/ai_code_assistant_latency.svg",
+      "alt": "Autocomplete latency budget"
+     },
      {
       "t": "p",
       "html": "We detail the context pipeline, the latency budget, serving, and the agent loop."
@@ -42533,6 +42548,11 @@
      {
       "t": "p",
       "html": "Chat retrieves a broader context (8K tokens), applies a sliding conversation window, and streams from the larger model. The agent runs a bounded loop: plan → read files → run approved tools → edit → run tests → open a PR, with every action logged and gated by policy."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/ai_code_assistant_agent_loop.svg",
+      "alt": "Agent loop"
      },
      {
       "t": "h2",
