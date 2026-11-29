@@ -60,12 +60,11 @@ This repository **is** the `site/` directory (its contents live at the repo root
 GitHub Pages serves it directly.
 
 - **Live URL:** https://jsavinash.github.io/system-design/
-- **How it deploys:** `.github/workflows/deploy.yml` runs on every push to `main`. It uses
-  `actions/configure-pages` (with `enablement: true`, so Pages is turned on automatically),
-  uploads the repository root as the Pages artifact, and deploys it.
-- **First-time setup:** nothing manual is required — the workflow enables Pages itself. If
-  you prefer to configure it by hand: *Settings → Pages → Build and deployment → Source:
-  GitHub Actions*.
+- **How it deploys:** GitHub Pages is set to **Deploy from a branch → `main` → `/ (root)`**.
+  Every push to `main` automatically rebuilds and redeploys the site — no Actions workflow
+  or token required.
+- **One-time setup:** *Settings → Pages → Build and deployment → Source: Deploy from a
+  branch → Branch: `main` → Folder: `/ (root)` → Save.*
 - **Local preview** of the exact deployed output:
   ```bash
   cd site
@@ -83,7 +82,6 @@ GitHub Pages serves it directly.
 | `content.json` | Extracted lesson content (chapters → lessons → blocks)     |
 | `assets/img/`  | Extracted, optimized SVG diagrams                          |
 | `assets/katex/`| Bundled KaTeX (CSS, JS, fonts) for formula rendering        |
-| `.github/workflows/deploy.yml` | GitHub Pages deploy workflow (auto-enables Pages) |
 
 ## Regenerating content
 
