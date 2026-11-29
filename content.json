@@ -31943,8 +31943,9 @@
       "html": "500M×10=5 billions request per day ≈58K requests per second."
      },
      {
-      "t": "p",
-      "html": "[Traffic estimation for the newsfeed system](./traffic.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_12.jpg",
+      "alt": "Traffic estimation for the newsfeed system"
      },
      {
       "t": "h3",
@@ -31995,8 +31996,9 @@
       "html": "So we’ll need at least 56PB of blob storage to store the media content."
      },
      {
-      "t": "p",
-      "html": "[Storage required for 500 million active users per day (each with approx. 200 posts) by newsfeed system](./storage.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_13.jpg",
+      "alt": "Storage required for 500 million active users per day (each with approx. 200 posts) by newsfeed system"
      },
      {
       "t": "pre",
@@ -32011,8 +32013,9 @@
       "html": "Considering the above traffic and storage estimation, let’s estimate the required number of servers for smooth operations. Recall that a single typical server can serve 8000 requests per second (RPS). Since our system will have approximately 500 million daily active users (DAU). Therefore, according to estimation in Back-of-the-Envelope Calculations chapter, the number of servers we would require is: DAU/ServerRPS = 500M/8000 = 62500 servers."
      },
      {
-      "t": "p",
-      "html": "[Number of servers required for the newsfeed system](./servers.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_14.jpg",
+      "alt": "Number of servers required for the newsfeed system"
      },
      {
       "t": "pre",
@@ -32027,8 +32030,9 @@
       "html": "The design of newsfeed system utilizes the following building blocks:"
      },
      {
-      "t": "p",
-      "html": "[The building blocks to design a newsfeed system](./bb.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_15.jpg",
+      "alt": "The building blocks to design a newsfeed system"
      },
      {
       "t": "li",
@@ -32086,8 +32090,9 @@
       "html": "Let’s move to the high-level design of our newsfeed system. It consists of the above two essential parts, shown in the following figure:"
      },
      {
-      "t": "p",
-      "html": "[High-level design of the Newsfeed system](./hld.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_16.jpg",
+      "alt": "High-level design of the Newsfeed system"
      },
      {
       "t": "p",
@@ -32202,8 +32207,9 @@
       "html": "Media: The information about the media content is stored in this relation."
      },
      {
-      "t": "p",
-      "html": "[The database schema for the newsfeed system](./schema.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_17.jpg",
+      "alt": "The database schema for the newsfeed system"
      },
      {
       "t": "p",
@@ -32230,16 +32236,18 @@
       "html": "An alternative representation of a User can be shown in the graph database below. Where the Users_ID remains the same and attributes are stored in a JSON file format."
      },
      {
-      "t": "p",
-      "html": "[Schema of the graph database to hold relationships between users](./user_relationship.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_18.jpg",
+      "alt": "Schema of the graph database to hold relationships between users"
      },
      {
       "t": "p",
       "html": "The following figure demonstrates how graph can be represented using the relational schema:"
      },
      {
-      "t": "p",
-      "html": "[A graph between two users consisting of two vertices and an edge](./relationship.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_19.jpg",
+      "alt": "A graph between two users consisting of two vertices and an edge"
      },
      {
       "t": "h2",
@@ -32306,8 +32314,9 @@
       "html": "The process is illustrated in the following figure:"
      },
      {
-      "t": "p",
-      "html": "[Working of the newsfeed generation service](./newsfeed_generation.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_20.jpg",
+      "alt": "Working of the newsfeed generation service"
      },
      {
       "t": "pre",
@@ -32338,8 +32347,9 @@
       "text": "Suppose if our service receives billions of requests at once and the system starts generating live newsfeeds. This situation would put an enormous number of users on hold and could crash servers. To avoid this, we can assign dedicated servers that will continuously rank and generate newsfeeds and store them in the newsfeed database and memory. Therefore, upon a request for new posts from a user, our system will provide the pre-generated feeds.\r"
      },
      {
-      "t": "p",
-      "html": "[The newsfeed publishing service in action](./newfeed_publishing.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_21.jpg",
+      "alt": "The newsfeed publishing service in action"
      },
      {
       "t": "pre",
@@ -32378,8 +32388,9 @@
       "html": "The ranking system considers all the above points to predict relevant and important posts for a user."
      },
      {
-      "t": "p",
-      "html": "[The ranked newsfeeds are stored in the cache servers](./ranked_newsfeed.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_22.jpg",
+      "alt": "The ranked newsfeeds are stored in the cache servers"
      },
      {
       "t": "h3",
@@ -32414,8 +32425,9 @@
       "html": "The following figure shows the top 4 posts published on Bob’s timeline:"
      },
      {
-      "t": "p",
-      "html": "[A newsfeed consisting of top 4 posts based on the relevance scores](./newsfeed_example.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_23.jpg",
+      "alt": "A newsfeed consisting of top 4 posts based on the relevance scores"
      },
      {
       "t": "p",
@@ -32434,8 +32446,9 @@
       "html": "The following figure combines all the services related to the detailed design of the newsfeed system:"
      },
      {
-      "t": "p",
-      "html": "[The detailed design of newsfeed system](./detailed_design.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_24.jpg",
+      "alt": "The detailed design of newsfeed system"
      },
      {
       "t": "p",
@@ -34079,8 +34092,9 @@
       "text": "Question\r\nWhy is producing unpredictable short URLs mandatory for our system?\r\n\r\nHide Answer\r\nThe following two problems highlight the necessity of producing non-serial, unpredictable short URLs:\r\n\r\n1. Attackers can have access to the system-level information of the short URLs’ total count, giving them a defined range to plan out their attacks. This type of internal information shouldn’t be available outside the system.\r\n\r\n2. Our users might have used our service for generating short URLs for secret URLs. With the information above, the attackers can try to list all the short URLs, access them and gain insights about the associated long URLs, risking the secrecy of the private URLs. It will compromise the privacy of a user’s data, making our system less secure.\r\n\r\nHence, randomly assigning unique IDs deprives the attackers of such system insights, which are needed for enumerating and compromising the user’s private data.\r"
      },
      {
-      "t": "p",
-      "html": "[Functional and non-functional requirements](./req.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_1.jpg",
+      "alt": "Functional and non-functional requirements"
      },
      {
       "t": "h2",
@@ -34135,8 +34149,9 @@
       "text": "            URL Shortening Service Storage Estimation Calculator\r\nURL shortening per month\t200\tMillion\r\nExpiration time\t             5 Years\r\nURL object size              500 Bytes\r\nTotal number of requests     12 Billion\r\nTotal storage                6 TB     \r"
      },
      {
-      "t": "p",
-      "html": "[Total storage required by the URL shortening service in 5 years](./storage.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_2.jpg",
+      "alt": "Total storage required by the URL shortening service in 5 years"
      },
      {
       "t": "h3",
@@ -34195,8 +34210,9 @@
       "html": "7.6 K×500 Bytes×8 bits=30.4 Mbps"
      },
      {
-      "t": "p",
-      "html": "[The total bandwidth required by the URL shortening service](./bandwidth.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_3.jpg",
+      "alt": "The total bandwidth required by the URL shortening service"
      },
      {
       "t": "h3",
@@ -34239,8 +34255,9 @@
       "html": "Number of servers = DAU/8000 = 100 M/8000 = 12500 servers"
      },
      {
-      "t": "p",
-      "html": "[The number of servers required for the URL shortening service](./servers.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_4.jpg",
+      "alt": "The number of servers required for the URL shortening service"
      },
      {
       "t": "h3",
@@ -34263,8 +34280,9 @@
       "html": "With the estimations done, we can identify the key building blocks in our design. Such a list is given below:"
      },
      {
-      "t": "p",
-      "html": "[Building blocks in high level design](./bb.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_5.jpg",
+      "alt": "Building blocks in high level design"
      },
      {
       "t": "li",
@@ -34299,8 +34317,9 @@
       "html": "A Base-58 encoder to transform the sequencer’s numeric output to a more readable and usable alphanumeric form."
      },
      {
-      "t": "p",
-      "html": "[Components in high level design](./hld.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_6.jpg",
+      "alt": "Components in high level design"
      }
     ]
    },
@@ -34625,8 +34644,9 @@
       "html": "Deleting a short URL"
      },
      {
-      "t": "p",
-      "html": "[System API design overview](./api.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_7.jpg",
+      "alt": "System API design overview"
      },
      {
       "t": "h3",
@@ -34765,8 +34785,9 @@
       "html": "Take a look at the diagram below to understand how the overall short URL generation unit will work."
      },
      {
-      "t": "p",
-      "html": "[Internal working of a short URL generator](./internal.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_8.jpg",
+      "alt": "Internal working of a short URL generator"
      },
      {
       "t": "p",
@@ -34805,8 +34826,9 @@
       "html": "A simple design diagram of the URL shortening system is given below."
      },
      {
-      "t": "p",
-      "html": "[A design diagram of the URL shortening service](./design_diagram.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_9.jpg",
+      "alt": "A design diagram of the URL shortening service"
      },
      {
       "t": "h2",
@@ -34869,8 +34891,9 @@
       "html": "On the backend, the system accesses the server with the base-10 equivalent unique ID of that specific base-58 short URL. It marks the ID as unavailable in the range, eliminating any chance of reallocating the same ID to any other request."
      },
      {
-      "t": "p",
-      "html": "[Conversion](./bases.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_10.jpg",
+      "alt": "Conversion"
      },
      {
       "t": "p",
@@ -34928,8 +34951,9 @@
       "html": "We also apply a limit on the requests from clients to secure the intrinsic points of failures. To protect the system against DoS attacks, we use rate limiters between the client and web servers to limit each user’s resource allocation. This will ensure a good and smooth traffic influx and mitigate the exploitation of system resources."
      },
      {
-      "t": "p",
-      "html": "[Guarantees provided by our URL shortening service](./e.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_11.jpg",
+      "alt": "Guarantees provided by our URL shortening service"
      },
      {
       "t": "h3",
@@ -35282,8 +35306,9 @@
       "html": "The collective storage required to store the textual content of 5 billion web pages is: Total storage per crawl=5 Billion×(2070 KB+500B)=10.35PB"
      },
      {
-      "t": "p",
-      "html": "[The total storage required by the web crawler system](./storage.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_25.jpg",
+      "alt": "The total storage required by the web crawler system"
      },
      {
       "t": "h3",
@@ -35330,8 +35355,9 @@
       "html": "We would need 3,468 servers to complete the same task in just one day."
      },
      {
-      "t": "p",
-      "html": "[The number of servers required for the web crawler system](./servers.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_26.jpg",
+      "alt": "The number of servers required for the web crawler system"
      },
      {
       "t": "pre",
@@ -35358,8 +35384,9 @@
       "html": "(960Gb/sec) / 3468 servers ≈277Mb/sec per server"
      },
      {
-      "t": "p",
-      "html": "[The total bandwidth required for the web crawler system](./bandwidth.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_27.jpg",
+      "alt": "The total bandwidth required for the web crawler system"
      },
      {
       "t": "p",
@@ -35378,8 +35405,9 @@
       "html": "Here is the list of the main building blocks we’ll use in our design:"
      },
      {
-      "t": "p",
-      "html": "[Building blocks in high-level design](./bb.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_28.jpg",
+      "alt": "Building blocks in high-level design"
      },
      {
       "t": "li",
@@ -35418,8 +35446,9 @@
       "html": "In the next lesson, we’ll focus on the high-level and detailed design of a web crawler."
      },
      {
-      "t": "p",
-      "html": "[The components in a high-level design](./components.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_29.jpg",
+      "alt": "The components in a high-level design"
      },
      {
       "t": "p",
@@ -35493,16 +35522,18 @@
       "html": "2.048 GB is a reasonable amount of space for a queue, indicating that we might not need to implement a distributed mechanism for the URL frontier."
      },
      {
-      "t": "p",
-      "html": "[PriorityQueue](./pq1.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_30.jpg",
+      "alt": "PriorityQueue"
      },
      {
       "t": "p",
       "html": "However, a centralized queue has limited read/write bandwidth and is a single point of failure. Therefore, having a sub-queue for each worker will be the best approach."
      },
      {
-      "t": "p",
-      "html": "[PriorityQueue](./pq2.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_31.jpg",
+      "alt": "PriorityQueue"
      },
      {
       "t": "p",
@@ -35557,8 +35588,9 @@
       "html": "Each worker acts as a gateway between the scheduler and the HTML fetcher by sending the necessary DNS resolution information to the HTML fetcher for communication initiation."
      },
      {
-      "t": "p",
-      "html": "[Service host interaction with other components](./service_hosts.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_32.jpg",
+      "alt": "Service host interaction with other components"
      },
      {
       "t": "li",
@@ -35573,8 +35605,9 @@
       "html": "Duplicate eliminator: Since the web is all interconnected, the probability of two different URLs referring to the same web page or different URLs referring to various web pages having the same content is evident. The crawler needs a component to perform a dedup test to eliminate the risk of exploiting resources by storing and processing the same content twice. The duplicate eliminator calculates the checksum value of each extracted URL and compares it against the URLs checksum data store. If found, it discards the extracted URL. Otherwise, it adds a new entry to the database with the calculated checksum value."
      },
      {
-      "t": "p",
-      "html": "[Dedup testing in action](./dedup.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_33.jpg",
+      "alt": "Dedup testing in action"
      },
      {
       "t": "p",
@@ -35601,8 +35634,9 @@
       "html": "The following illustration shows the pictorial representation of the overall web crawler design:"
      },
      {
-      "t": "p",
-      "html": "[The overall web crawler design](./design.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_34.jpg",
+      "alt": "The overall web crawler design"
      },
      {
       "t": "h3",
@@ -35728,8 +35762,9 @@
       "html": "Extractor: Currently, we only extract the textual content from the downloaded document placed in the Document Input Stream (DIS). This document contains other file types as well, for example, images and videos. If we wish to extract other content from the stored document, we need to add new modules with functionalities to process those media types. Since we use a blob store for content storage, storing the newly-extracted content comprising text, images, and videos won’t be a problem."
      },
      {
-      "t": "p",
-      "html": "[The extensibility of the HTML fetcher and extractor](./extensibility.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_35.jpg",
+      "alt": "The extensibility of the HTML fetcher and extractor"
      },
      {
       "t": "li",
@@ -35800,8 +35835,9 @@
       "html": "URLs with repeated/cyclic directories: They form an indefinite loop of redirections. For example, HTTP://www.abc.com/first/second/first/second/...."
      },
      {
-      "t": "p",
-      "html": "[Classification of web crawler traps](./classification.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_36.jpg",
+      "alt": "Classification of web crawler traps"
      },
      {
       "t": "p",
@@ -35836,8 +35872,9 @@
       "html": "Analyzing the total number of web pages against a domain: An impossibly large number of web pages against a domain in the URL frontier is a strong indicator of a crawler trap. So, limiting the crawl at such a domain will be of utmost importance."
      },
      {
-      "t": "p",
-      "html": "[The identification process of web crawler traps](./id.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_37.jpg",
+      "alt": "The identification process of web crawler traps"
      },
      {
       "t": "h3",
@@ -35868,8 +35905,9 @@
       "html": "Another essential component of this document is the revisit frequency instructions for the crawler. A popular website might demand a frequent revisit, contrary to a website that rarely updates its content. This standard of websites communicating with the web crawlers is called the Robots Exclusion Protocol. This protocol prevents the crawlers from unnecessarily spending crawling resources on uncrawlable web pages."
      },
      {
-      "t": "p",
-      "html": "[The robots exclusion protocol](./robots.txt.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_38.jpg",
+      "alt": "The robots exclusion protocol"
      },
      {
       "t": "pre",
@@ -35935,8 +35973,9 @@
       "text": "MIME: A multipurpose Internet mail extension, or MIME type, is an Internet standard that describes the contents of Internet files based on their natures and formats.\r"
      },
      {
-      "t": "p",
-      "html": "[The requirements met by our web crawler](./r.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_39.jpg",
+      "alt": "The requirements met by our web crawler"
      },
      {
       "t": "h3",
@@ -41688,8 +41727,9 @@
       "text": "Note: Many independent services, such as Downdetector, exist for crowd-sourced problem reporting. It’s interesting to note that if we visit such a service and see the status of our favorite applications, we’ll see that there’s always someone in the world facing some service problem.\r"
      },
      {
-      "t": "p",
-      "html": "[Types of failure in a distributed system](./types.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_40.jpg",
+      "alt": "Types of failure in a distributed system"
      },
      {
       "t": "h3",
@@ -41708,8 +41748,9 @@
       "text": "Note: The broader concept here is to use independent failure domains. A failure domain is a concept where anything failing inside a domain or network shouldn’t affect other components and services in other domains. At times, we say that two domains are independent if they’re outside the blast radius of each other.\r"
      },
      {
-      "t": "p",
-      "html": "[Importance of independent service](./independence.jpg)"
+      "t": "img",
+      "src": "assets/img/missing_41.jpg",
+      "alt": "Importance of independent service"
      },
      {
       "t": "p",
