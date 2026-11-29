@@ -41179,11 +41179,94 @@
     "blocks": [
      {
       "t": "p",
-      "html": "Google Calendar is a scheduling service where events, invitations, and availability must stay consistent across many users and time zones. It is a classic distributed data problem with real-time collaboration."
+      "html": "Learn to design a Google Calendar-style scheduling service where events, invitations, and availability stay consistent across users and time zones."
      },
      {
       "t": "h2",
-      "text": "What it must do"
+      "text": "Google Calendar"
+     },
+     {
+      "t": "p",
+      "html": "Google Calendar is a scheduling service where events, invitations, and availability must stay consistent across many users and time zones. It is a classic distributed data problem with real-time collaboration: events are shared mutable state, and concurrent edits, offline clients, and time-zone rules create conflicts."
+     },
+     {
+      "t": "p",
+      "html": "The design centers on an **event store**, an **availability service**, and a **sync protocol** that pushes changes to clients, with a clear conflict policy and explicit time-zone handling."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about consistency, sync, and time. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How do we model events, recurrences, and attendees?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do clients stay in sync?"
+     },
+     {
+      "t": "li",
+      "html": "How do we resolve concurrent edits and conflicts?"
+     },
+     {
+      "t": "li",
+      "html": "How do we handle time zones and availability?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of Google Calendar to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design Google Calendar?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/42/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/42/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/42/3)**: the data model, sync, and conflict handling in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/42/4)**: how the design meets the requirements, SLOs, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our calendar system."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
      },
      {
       "t": "li",
@@ -41202,59 +41285,93 @@
       "html": "Sync across devices and time zones."
      },
      {
-      "t": "h2",
-      "text": "Why it is hard"
-     },
-     {
-      "t": "p",
-      "html": "Events are shared mutable state. Concurrent edits, offline clients, and time-zone rules create conflicts that the system must resolve predictably."
+      "t": "li",
+      "html": "Support recurrence and reminders."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Consistency:** concurrent edits resolve predictably."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** the calendar must stay up."
+     },
+     {
+      "t": "li",
+      "html": "**Latency:** reads and syncs are fast."
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** millions of users and events."
+     },
+     {
+      "t": "li",
+      "html": "**Correctness:** time-zone math is exact."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Event model",
-        "Title, time range, attendees, recurrence."
+        "Users",
+        "Millions"
        ],
        [
-        "Availability",
-        "Free/busy lookup across users."
+        "Events per user",
+        "Hundreds"
        ],
        [
-        "Sync protocol",
-        "Push changes to clients."
+        "Event size",
+        "~1 KB"
        ],
        [
-        "Time zones",
-        "Store UTC, render local."
+        "Sync frequency",
+        "Per change"
+       ],
+       [
+        "Availability target",
+        "99.9%+"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-google-calendar",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of Google Calendar",
-    "title": "Design of Google Calendar",
-    "slug": "design-of-google-calendar",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs Google Calendar with a clear data model, a sync protocol, and conflict handling."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**API tier, event store, availability service, sync service, notification service, change feed.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/calendar_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
+      "t": "p",
+      "html": "A clear data model, a sync protocol, and conflict handling sit behind a simple API."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -41280,14 +41397,51 @@
         "Push changes to clients."
        ],
        [
-        "Notification service",
+        "Notification",
         "Invites and reminders."
        ]
       ]
      },
      {
       "t": "h2",
+      "text": "Data flow"
+     },
+     {
+      "t": "p",
+      "html": "Clients → API → event store; the sync service pushes changes via a change feed; the availability service computes free/busy from busy intervals. Clients reconcile by version."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/calendar_sync.svg",
+      "alt": "Sync and reconciliation"
+     },
+     {
+      "t": "h2",
+      "text": "Why it is hard"
+     },
+     {
+      "t": "p",
+      "html": "Events are shared mutable state. Concurrent edits, offline clients, and time-zone rules create conflicts that the system must resolve predictably, not silently."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail the data model, sync, and conflict handling."
+     },
+     {
+      "t": "h2",
       "text": "Data model"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/calendar_model.svg",
+      "alt": "Event model and free/busy"
      },
      {
       "t": "li",
@@ -41307,20 +41461,152 @@
      },
      {
       "t": "p",
-      "html": "Clients subscribe to a change feed and reconcile by version. Concurrent edits use last-writer-wins or merge rules, and invitations are idempotent. Availability is computed from busy intervals, not from free text."
+      "html": "Clients subscribe to a change feed and reconcile by version. Concurrent edits use last-writer-wins or merge rules, and invitations are idempotent. Availability is computed from busy intervals, not free text."
+     },
+     {
+      "t": "h2",
+      "text": "Time zones"
+     },
+     {
+      "t": "p",
+      "html": "Store in UTC, render in the viewer’s zone, and keep the original zone for recurring events so daylight-saving transitions are correct."
+     },
+     {
+      "t": "h2",
+      "text": "Production concerns"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Mitigation"
+       ],
+       [
+        "Concurrent edits",
+        "Version vectors + merge policy"
+       ],
+       [
+        "Missed sync",
+        "Change feed replay by version"
+       ],
+       [
+        "Region loss",
+        "Replicate event store; fail over"
+       ],
+       [
+        "Bad time-zone data",
+        "Validate on write; store UTC + tz"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements, with SLOs and failure readiness."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Consistency",
+        "Versioned change feed + merge."
+       ],
+       [
+        "Availability",
+        "Replication, failover."
+       ],
+       [
+        "Latency",
+        "Caches, incremental sync."
+       ],
+       [
+        "Scalability",
+        "Sharding by user/calendar."
+       ],
+       [
+        "Correctness",
+        "UTC storage + explicit tz."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Service-level objectives"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "SLO",
+        "Target"
+       ],
+       [
+        "Event read latency",
+        "< 100 ms p95"
+       ],
+       [
+        "Sync propagation",
+        "< 2 s p95"
+       ],
+       [
+        "Availability",
+        "99.9%+"
+       ],
+       [
+        "Conflict resolution",
+        "Deterministic"
+       ]
+      ]
      },
      {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Real-time sync and strong consistency across time zones are costly. Favor a clear conflict policy and cached reads, and make time-zone math explicit and testable."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Real-time sync",
+        "Freshness vs. complexity."
+       ],
+       [
+        "Strong consistency",
+        "Correctness vs. availability."
+       ],
+       [
+        "Recurrence model",
+        "Power vs. query cost."
+       ],
+       [
+        "Push vs. poll",
+        "Timeliness vs. load."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "Model time in UTC, sync by version, and make the conflict policy explicit. A calendar that silently loses an edit is worse than one that is occasionally slow."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-google-calendar",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
