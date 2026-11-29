@@ -200,7 +200,8 @@ html[data-theme="dark"] .lesson-link.active .lesson-inner { background: var(--ac
 .content th, .content td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; }
 .content th { background: var(--bg-soft); font-weight: 600; color: var(--text); }
 .content img { max-width: 100%; height: auto; border-radius: var(--radius); margin: 8px 0 20px; cursor: zoom-in; }
-.content figure { margin: 0 0 22px; }
+.content figure { margin: 0 0 22px; text-align: center; }
+.content figure img { display: inline-block; margin: 0 auto; }
 .content figure figcaption { font-size: 13px; color: var(--text-faint); text-align: center; margin-top: 8px; }
 
 .lesson-footer {
