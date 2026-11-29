@@ -40978,11 +40978,94 @@
     "blocks": [
      {
       "t": "p",
-      "html": "A metrics monitoring and alerting system collects time-series data from thousands of sources, stores it efficiently, and fires alerts when thresholds are breached. It is the nervous system of an operations team."
+      "html": "Learn to design a metrics monitoring and alerting system that ingests high-volume time-series data, serves fast queries, and fires reliable alerts."
      },
      {
       "t": "h2",
-      "text": "What it must do"
+      "text": "Metrics Monitoring and Alerting System"
+     },
+     {
+      "t": "p",
+      "html": "A metrics monitoring and alerting system collects time-series data from thousands of sources, stores it compactly, and fires alerts when thresholds are breached. It is the nervous system of an operations team: dashboards for humans, rules for machines."
+     },
+     {
+      "t": "p",
+      "html": "The design has separate **ingestion**, **storage**, **query**, and **alerting** planes. The hard parts are the enormous write rate, long-range query performance, and avoiding alert storms during incidents."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about scale, retention, and alert quality. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How does it ingest millions of metrics without dropping data?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do queries stay fast?"
+     },
+     {
+      "t": "li",
+      "html": "How do we evaluate alerts without creating storms?"
+     },
+     {
+      "t": "li",
+      "html": "How do we balance retention, resolution, and cost?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the monitoring system to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design a metrics monitoring system?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/43/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/43/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/43/3)**: ingestion, storage, query, and alerting in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/43/4)**: how the design meets the requirements, SLOs, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our monitoring system."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
      },
      {
       "t": "li",
@@ -40990,70 +41073,104 @@
      },
      {
       "t": "li",
-      "html": "Store time-series data compactly."
+      "html": "Store time-series data compactly with retention."
      },
      {
       "t": "li",
-      "html": "Query and visualize metrics."
+      "html": "Query and visualize metrics over long ranges."
      },
      {
       "t": "li",
       "html": "Evaluate alert rules and notify on incidents."
      },
      {
-      "t": "h2",
-      "text": "Why it is hard"
-     },
-     {
-      "t": "p",
-      "html": "The write volume is enormous and the data is time-ordered. Alerts must be timely and avoid storms, and queries must stay fast over long ranges."
+      "t": "li",
+      "html": "Support multi-tenancy and access control."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** handle millions of writes per second."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** survive ingestion and store failures."
+     },
+     {
+      "t": "li",
+      "html": "**Query latency:** dashboards stay interactive over months of data."
+     },
+     {
+      "t": "li",
+      "html": "**Alert reliability:** timely, deduplicated, storm-free."
+     },
+     {
+      "t": "li",
+      "html": "**Cost:** retention and resolution tiered by access pattern."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Time-series DB",
-        "Compact, indexed by time."
+        "Active sources",
+        "Millions"
        ],
        [
-        "Downsampling",
-        "Reduce resolution for old data."
+        "Samples per second",
+        "Millions"
+       ],
+       [
+        "Sample size",
+        "~16 bytes"
+       ],
+       [
+        "Retention",
+        "Hot 30 days; downsampled years"
        ],
        [
         "Alert rules",
-        "Thresholds and conditions."
-       ],
-       [
-        "Notification",
-        "Route to on-call and channels."
+        "Thousands"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-metrics-monitoring-and-alerting-system",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of a Metrics Monitoring and Alerting System",
-    "title": "Design of a Metrics Monitoring and Alerting System",
-    "slug": "design-of-a-metrics-monitoring-and-alerting-system",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs a metrics monitoring and alerting system with separate ingestion, storage, query, and alerting planes."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**Collection agents, ingestion gateway, time-series store, query service, alert evaluator, notification service, downsampling jobs.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/metrics_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
+      "t": "p",
+      "html": "The system separates writes from reads: agents push to an ingestion gateway, data lands in a time-series store, and queries and alerts read from it."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -41068,11 +41185,11 @@
        ],
        [
         "Ingestion gateway",
-        "Validate and buffer writes."
+        "Validate, buffer, and batch writes."
        ],
        [
         "Time-series store",
-        "Persist and index data."
+        "Persist and index by time."
        ],
        [
         "Query service",
@@ -41083,43 +41200,244 @@
         "Run rules and fire alerts."
        ],
        [
-        "Notification service",
-        "Deliver to on-call."
+        "Notification",
+        "Deliver to on-call and channels."
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Detailed design"
+      "text": "Write and read paths"
      },
      {
       "t": "li",
-      "html": "Use a **write-ahead log** and batch writes to the time-series store."
+      "html": "**Writes:** WAL + batching for durability and throughput."
      },
      {
       "t": "li",
-      "html": "Partition by metric and time; **downsample** older data."
+      "html": "**Reads:** cached queries and precomputed rollups for speed."
      },
      {
       "t": "li",
-      "html": "Evaluate alerts on a schedule with **deduplication** and **grouping** to avoid storms."
+      "html": "Older data is **downsampled** to reduce resolution and cost."
+     },
+     {
+      "t": "h2",
+      "text": "Data flow"
+     },
+     {
+      "t": "p",
+      "html": "Agents → ingestion gateway → time-series store → query service (dashboards) and alert evaluator (rules) → notification. Downsampling runs continuously in the background."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/metrics_paths.svg",
+      "alt": "Write and read paths"
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail ingestion, storage, query, and alerting."
+     },
+     {
+      "t": "h2",
+      "text": "Ingestion"
+     },
+     {
+      "t": "li",
+      "html": "Use a **write-ahead log** and batch writes to the store for throughput and durability."
+     },
+     {
+      "t": "li",
+      "html": "Partition by metric and time; buffer spikes at the gateway."
+     },
+     {
+      "t": "h2",
+      "text": "Storage"
+     },
+     {
+      "t": "li",
+      "html": "Columnar, time-partitioned files; index by metric and time."
+     },
+     {
+      "t": "li",
+      "html": "**Downsample** older data (e.g., 1s → 1m → 1h) and tier to cold storage."
+     },
+     {
+      "t": "h2",
+      "text": "Query"
      },
      {
       "t": "li",
       "html": "Cache hot queries and precompute rollups for dashboards."
      },
      {
+      "t": "li",
+      "html": "Prune by time range and metric to limit scans."
+     },
+     {
+      "t": "h2",
+      "text": "Alerting"
+     },
+     {
+      "t": "p",
+      "html": "The evaluator runs rules on a schedule. To avoid storms, alerts are **deduplicated** and **grouped**, and notifications are **rate-limited**; each alert is idempotent so retries do not duplicate pages."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/metrics_alerting.svg",
+      "alt": "Alerting pipeline"
+     },
+     {
+      "t": "h2",
+      "text": "Production concerns"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Mitigation"
+       ],
+       [
+        "Ingestion overload",
+        "Buffer + backpressure; shed low-priority metrics"
+       ],
+       [
+        "Store node loss",
+        "Replication; rebuild from WAL"
+       ],
+       [
+        "Alert storm",
+        "Dedup, grouping, rate limits, silences"
+       ],
+       [
+        "Cardinality explosion",
+        "Per-tenant limits; drop or aggregate high-cardinality series"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements, with SLOs and failure readiness."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Scalability",
+        "Partitioning, batching, horizontal scale."
+       ],
+       [
+        "Availability",
+        "Replication, WAL replay, buffering."
+       ],
+       [
+        "Query latency",
+        "Caches, rollups, time pruning."
+       ],
+       [
+        "Alert reliability",
+        "Idempotent, deduplicated, rate-limited."
+       ],
+       [
+        "Cost",
+        "Downsampling and tiering."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Service-level objectives"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "SLO",
+        "Target"
+       ],
+       [
+        "Ingestion durability",
+        "No data loss (WAL)"
+       ],
+       [
+        "Query latency",
+        "< 1 s p95 for dashboards"
+       ],
+       [
+        "Alert delivery",
+        "< 1 min p95"
+       ],
+       [
+        "Pipeline availability",
+        "99.9%+"
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Metrics"
+     },
+     {
+      "t": "li",
+      "html": "Ingestion rate, query latency, alert delivery time, false-positive/negative rate, cost per series."
+     },
+     {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Retention vs. cost and resolution vs. storage are the main trade-offs. Keep hot data fine-grained, downsample aggressively, and make alerting idempotent and rate-limited."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Retention vs. cost",
+        "Keep hot fine, downsample aggressively."
+       ],
+       [
+        "Resolution vs. storage",
+        "High resolution is expensive."
+       ],
+       [
+        "Alert sensitivity",
+        "Fewer pages vs. faster detection."
+       ],
+       [
+        "Cardinality",
+        "Rich labels vs. index size."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "A monitoring system is only as good as its alerts. Optimize for reliable, actionable pages—not just dashboards—and tier data so cost scales with value."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-a-metrics-monitoring-and-alerting-system",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
