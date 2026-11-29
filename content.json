@@ -42007,82 +42007,199 @@
     "blocks": [
      {
       "t": "p",
-      "html": "An LLM-powered customer support bot answers user questions using company knowledge, and escalates to humans when needed. It is a RAG system with strict safety and handoff requirements."
+      "html": "Learn to design an LLM-powered customer support bot that answers from your knowledge base, takes safe actions, and hands off to a human when needed."
      },
      {
       "t": "h2",
-      "text": "What it must do"
-     },
-     {
-      "t": "li",
-      "html": "Understand the user’s issue and intent."
-     },
-     {
-      "t": "li",
-      "html": "Retrieve relevant help articles and policies."
-     },
-     {
-      "t": "li",
-      "html": "Generate a grounded, cited answer."
-     },
-     {
-      "t": "li",
-      "html": "Escalate to a human with full context."
-     },
-     {
-      "t": "h2",
-      "text": "Why it is hard"
+      "text": "LLM-Powered Customer Support Bot"
      },
      {
       "t": "p",
-      "html": "Answers must be accurate and on-policy; hallucination is costly. The bot must know when it does not know, and hand off cleanly without losing context."
+      "html": "An LLM-powered support bot resolves customer questions in chat and email by combining a language model with the company’s own knowledge. The model drafts replies; deterministic code enforces identity, limits, and policy. The guiding principle is **“the LLM proposes; code disposes.”**"
+     },
+     {
+      "t": "p",
+      "html": "A production bot does three things at once: answer accurately from approved content (RAG), take real actions (order lookup, refund under a limit) through a strict tool gateway, and know when to step aside with a warm handoff that preserves the full context."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about accuracy, safety, and scale. There are many interesting questions about a support bot:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How does it answer from our own policies instead of guessing?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do they interact?"
+     },
+     {
+      "t": "li",
+      "html": "How does it take actions safely and escalate to a human?"
+     },
+     {
+      "t": "li",
+      "html": "How do we measure and improve answer quality?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the support bot to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design an LLM-powered support bot?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/46/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/46/2)**: the high-level architecture and core APIs."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/46/3)**: RAG, the orchestrator, tool gateway, and escalation in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/46/4)**: how the design meets the requirements, metrics, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our version of the support bot."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Grounded answers:** answer from help articles, policies, and past resolved tickets (RAG) with citations."
+     },
+     {
+      "t": "li",
+      "html": "**Account lookup and actions:** order status, cancel, refund under a limit, reset 2FA via a verified flow."
+     },
+     {
+      "t": "li",
+      "html": "**Escalation:** hand off when the customer asks, confidence is low, policy requires, or sentiment turns bad."
+     },
+     {
+      "t": "li",
+      "html": "**Warm handoff:** give the human a summary, extracted slots, what was tried, and the full transcript."
+     },
+     {
+      "t": "li",
+      "html": "**Multi-channel:** chat, email, and social normalized into one conversation format."
+     },
+     {
+      "t": "h2",
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Accuracy/grounding:** no unsupported claims; policy wording preserved."
+     },
+     {
+      "t": "li",
+      "html": "**Latency:** first token and tool calls fast enough for a live chat."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** the bot must stay up and degrade gracefully."
+     },
+     {
+      "t": "li",
+      "html": "**Security/isolation:** tenant isolation, ACLs, and PII protection."
+     },
+     {
+      "t": "li",
+      "html": "**Cost:** tokens + model tiering; cheap model for triage, larger for reasoning."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Retrieval (RAG)",
-        "Ground answers in real docs."
+        "Conversations",
+        "Millions per month"
        ],
        [
-        "Confidence / fallback",
-        "Escalate when unsure."
+        "Turns per conversation",
+        "~8"
        ],
        [
-        "Human handoff",
-        "Transfer context to agents."
+        "Tokens per turn",
+        "~3K (context + KB)"
        ],
        [
-        "Guardrails",
-        "Block unsafe or off-policy output."
+        "Monthly tokens",
+        "~48B (compaction + tiering needed)"
+       ],
+       [
+        "Containment target",
+        "Resolve a large share without a human"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/system-design-llm-powered-customer-support-bot",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of an LLM-Powered Customer Support Bot",
-    "title": "Design of an LLM-Powered Customer Support Bot",
-    "slug": "design-of-an-llm-powered-customer-support-bot",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs an LLM support bot with a retrieval core, a generation layer, and a human-in-the-loop escalation path."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**Channel adapters, conversation service, orchestrator, knowledge retrieval, tool gateway, policy checks, escalation manager, QA pipeline.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/ai_support_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
+      "t": "p",
+      "html": "The system is layered: channels feed a conversation service, an orchestrator drives the turn, and retrieval, tools, and policy sit around the model."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -42092,63 +42209,235 @@
         "Responsibility"
        ],
        [
-        "Chat API",
-        "Receive and stream replies."
+        "Channel adapters",
+        "Normalize chat/email/social into one message format."
        ],
        [
-        "Intent/router",
-        "Classify and route the request."
+        "Conversation service",
+        "State per conversation; a single owner (bot or human)."
        ],
        [
-        "Retriever",
-        "Fetch relevant articles."
+        "Orchestrator",
+        "Run the turn: triage, retrieve, decide, act, reply."
        ],
        [
-        "Generator",
-        "Compose a grounded answer."
+        "Knowledge retrieval",
+        "Hybrid search over articles, policies, resolved tickets."
+       ],
+       [
+        "Tool gateway",
+        "Typed tools with auth, limits, and idempotency."
+       ],
+       [
+        "Policy checks",
+        "Validate drafts and actions against rules."
+       ],
+       [
+        "Escalation manager",
+        "Decide handoff and build the summary."
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "html": "The model drafts; the orchestrator, guardrails, and tool gateway decide what is allowed. Credentials never live in the prompt."
+     },
+     {
+      "t": "h2",
+      "text": "Core APIs"
+     },
+     {
+      "t": "pre",
+      "text": "POST /v1/conversations/{id}/messages  { text, channel }\nPOST /v1/tools/{name}/invoke      { args, idem_key }\nPOST /v1/escalate                 { reason, summary }"
+     },
+     {
+      "t": "h2",
+      "text": "Request flow"
+     },
+     {
+      "t": "p",
+      "html": "Incoming → triage → context + RAG → decision → policy gate → action or reply → (if needed) escalate. Each stage is a responsibility, not necessarily a separate model."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/ai_support_request_flow.svg",
+      "alt": "Request flow"
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail RAG, the orchestrator, the tool gateway, and escalation."
+     },
+     {
+      "t": "h2",
+      "text": "Retrieval-augmented generation"
+     },
+     {
+      "t": "p",
+      "html": "**Offline:** ingest approved docs and resolved tickets, chunk, embed, and index in a vector DB. **Online:** embed the query, retrieve top-k, rerank (hybrid + RRF), and place the passages in the prompt with citations. Articles are authoritative; old tickets are hints only."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/ai_support_rag.svg",
+      "alt": "RAG pipeline"
+     },
+     {
+      "t": "h2",
+      "text": "The orchestrator"
+     },
+     {
+      "t": "p",
+      "html": "A state machine owns the conversation: classify intent, gather context, propose a reply or action, validate, and send. The LLM proposes; the state machine and guardrails decide. Model tiering uses a small model for triage and a larger one for reasoning."
+     },
+     {
+      "t": "h2",
+      "text": "Tool gateway"
+     },
+     {
+      "t": "li",
+      "html": "Typed tools (get_order, check_return_window, draft_refund) with per-tool auth and limits."
+     },
+     {
+      "t": "li",
+      "html": "**Idempotency keys** so retries never double-refund."
+     },
+     {
+      "t": "li",
+      "html": "Read-only where possible; writes above a threshold require approval."
+     },
+     {
+      "t": "h2",
+      "text": "Escalation and warm handoff"
+     },
+     {
+      "t": "p",
+      "html": "Escalate on explicit triggers—not the model’s uncalibrated “unsure”—such as: the customer asks, low retrieval confidence twice, sensitive topic (legal, safety, fraud), or a write above the limit. The handoff package includes intent, tier, summary, actions taken, tool results, policy passages, and the full transcript, so the customer never repeats themselves."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/ai_support_handoff.svg",
+      "alt": "Escalation and handoff"
+     },
+     {
+      "t": "h2",
+      "text": "Context management"
+     },
+     {
+      "t": "p",
+      "html": "Long conversations are compacted at checkpoints; tool output is truncated to the relevant range; stale retrieved passages are dropped. This keeps the prompt within budget and preserves active constraints."
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements and discuss trade-offs."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Grounded answers",
+        "Hybrid RAG with citations; articles authoritative."
+       ],
+       [
+        "Safe actions",
+        "Tool gateway, auth, limits, idempotency, approvals."
        ],
        [
         "Escalation",
-        "Hand off to a human with context."
+        "Explicit triggers + warm handoff package."
        ],
        [
-        "Analytics",
-        "Log outcomes and quality."
+        "Availability",
+        "Redundant services, graceful degradation."
+       ],
+       [
+        "Cost",
+        "Model tiering, caching, compaction."
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Detailed design"
+      "text": "Metrics"
      },
      {
       "t": "li",
-      "html": "Embed and index help content; retrieve top-k chunks per query."
+      "html": "**Resolution/containment rate** (resolved without a human)."
      },
      {
       "t": "li",
-      "html": "Generate with citations; if confidence is low, **escalate** instead of guessing."
+      "html": "**Handoff rate** and **wrong-answer rate** (sampled grading)."
      },
      {
       "t": "li",
-      "html": "Pass the transcript and retrieved context to the human agent."
+      "html": "**Cost per conversation** and **CSAT / repeat-contact rate**."
+     },
+     {
+      "t": "h2",
+      "text": "Evaluation harness"
      },
      {
       "t": "li",
-      "html": "Log every turn for evaluation and improvement."
+      "html": "Replay real past tickets; auto-grade groundedness and correctness."
+     },
+     {
+      "t": "li",
+      "html": "A/B test model/prompt versions; feed failures back as new eval cases."
      },
      {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Automation vs. accuracy is the key trade-off. Deflect safely with high-confidence answers, and make escalation frictionless so trust is preserved."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Automation vs. safety",
+        "Containment vs. risk of confident wrong answers."
+       ],
+       [
+        "Local vs. server index",
+        "Privacy vs. cross-agent features."
+       ],
+       [
+        "One model vs. tiering",
+        "Simplicity vs. cost/latency."
+       ],
+       [
+        "Autonomy",
+        "Productivity vs. approval overhead."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "The model is the easy part. Content quality, guardrails, and a warm handoff decide whether customers trust the bot."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-an-llm-powered-customer-support-bot",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
