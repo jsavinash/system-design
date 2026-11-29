@@ -40106,25 +40106,104 @@
   "slug": "design-a-deployment-system",
   "lessons": [
    {
-    "name": "Introduction to Code Deployment System",
-    "title": "Introduction to Code Deployment System",
-    "slug": "introduction-to-code-deployment-system",
+    "name": "System Design: Code Deployment System",
+    "title": "System Design: Code Deployment System",
+    "slug": "system-design-code-deployment-system",
     "blocks": [
      {
       "t": "p",
-      "html": "A **global, fast code deployment system** takes code that has been merged to the main branch, builds it into a binary, and ships that binary to hundreds of thousands of application servers across the world. The design has two clear subsystems: **building code** and **deploying code**."
+      "html": "Learn to design a global, fast code deployment system that builds a commit into a binary and ships it to hundreds of thousands of servers in 30 minutes."
      },
      {
       "t": "h2",
-      "text": "Requirements"
+      "text": "Code Deployment System"
      },
      {
-      "t": "h3",
+      "t": "p",
+      "html": "A code deployment system takes code merged to the main branch, builds it into a binary, and deploys it globally. It has two clear subsystems: **building code** and **deploying code**. The scarce resource is build/serving capacity, and the target is an end-to-end build + deploy within 30 minutes."
+     },
+     {
+      "t": "p",
+      "html": "The build side uses a durable, transactional job queue and a worker pool; the deploy side replicates binaries per region and distributes them with a **goal state** and a **peer-to-peer network** so 10 GB artifacts reach every machine in time."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about scale, latency, and reliability. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How do we build and queue thousands of builds per day durably?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do they scale?"
+     },
+     {
+      "t": "li",
+      "html": "How do we ship 10 GB binaries to hundreds of thousands of machines in 30 minutes?"
+     },
+     {
+      "t": "li",
+      "html": "How do we handle worker failures and partial rollouts?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the deployment system to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design a code deployment system?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/39/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/39/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/39/3)**: the build queue, replication, and P2P distribution in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/39/4)**: how the design meets the requirements, SLOs, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our deployment system."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
       "text": "Functional requirements"
      },
      {
       "t": "li",
-      "html": "Build a specific commit (identified by its SHA) into a deployable binary."
+      "html": "Build a specific commit (by SHA) into a deployable binary."
      },
      {
       "t": "li",
@@ -40132,7 +40211,7 @@
      },
      {
       "t": "li",
-      "html": "Let engineers trigger a build and then a deployment from a UI or CLI."
+      "html": "Let engineers trigger a build and then a deployment from a UI/CLI."
      },
      {
       "t": "li",
@@ -40140,19 +40219,19 @@
      },
      {
       "t": "li",
-      "html": "Only allow deployment of builds that have been replicated to every region."
+      "html": "Only allow deployment of builds replicated to every region."
      },
      {
-      "t": "h3",
+      "t": "h2",
       "text": "Non-functional requirements"
      },
      {
       "t": "li",
-      "html": "**Availability:** 2–3 nines is acceptable; the system must be available to roll back or roll forward during outages."
+      "html": "**Availability:** 2–3 nines; must be available to roll back or roll forward during outages."
      },
      {
       "t": "li",
-      "html": "**Latency:** the entire build + deploy must finish within **30 minutes**."
+      "html": "**Latency:** the entire build + deploy finishes within **30 minutes**."
      },
      {
       "t": "li",
@@ -40164,7 +40243,7 @@
      },
      {
       "t": "li",
-      "html": "**Horizontally scalable:** add or remove workers with load."
+      "html": "**Horizontally scalable:** add/remove workers with load."
      },
      {
       "t": "h2",
@@ -40186,12 +40265,12 @@
         "15 minutes"
        ],
        [
-        "Builds per worker per day",
-        "~100 (24h / 15m)"
+        "Builds per worker/day",
+        "~100"
        ],
        [
         "Workers needed",
-        "5,000 / 100 ≈ 50"
+        "~50"
        ],
        [
         "Regions",
@@ -40217,152 +40296,223 @@
      },
      {
       "t": "li",
-      "html": "**SQL database:** the job queue and build-status store."
-     },
+      "html": "**SQL database (queue), worker pool, blob store, regional buckets, key-value store (goal state), peer-to-peer network.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
      {
-      "t": "li",
-      "html": "**Worker pool:** builds binaries from commits."
-     },
-     {
-      "t": "li",
-      "html": "**Blob store (e.g., GCS):** stores built binaries."
-     },
-     {
-      "t": "li",
-      "html": "**Regional buckets:** per-region binary caches."
-     },
-     {
-      "t": "li",
-      "html": "**Key-value store (etcd/ZooKeeper):** the deployment goal state."
-     },
-     {
-      "t": "li",
-      "html": "**Peer-to-peer network:** distributes binaries to machines."
-     },
-     {
-      "t": "h2",
-      "text": "Part 1 — Building code"
-     },
-     {
-      "t": "h3",
-      "text": "The job queue"
+      "t": "img",
+      "src": "assets/img/deploy_highlevel.svg",
+      "alt": "Build and deploy architecture"
      },
      {
       "t": "p",
-      "html": "When a commit is merged to master, a **job** is created. The queue is a SQL table (`jobs`) so state is durable and every historical build keeps its status. Each row is a job:"
+      "html": "The system splits into build and deploy. Build produces versioned binaries; deploy replicates them per region and distributes them via a goal state and P2P."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Column",
-        "Meaning"
+        "Part",
+        "Components"
        ],
        [
-        "id",
-        "Auto-generated job id."
+        "Build",
+        "SQL jobs table, worker pool, blob store (GCS)."
        ],
        [
-        "name",
-        "Job name."
+        "Deploy",
+        "Regional buckets, replication service, global/regional KVS, peers."
        ],
        [
-        "binary_name",
-        "Name of the produced binary in the blob store."
-       ],
-       [
-        "sha",
-        "Commit SHA being built."
-       ],
-       [
-        "created_at",
-        "When the job was queued."
-       ],
-       [
-        "status",
-        "queued / running / succeeded / failed / cancelled."
-       ],
-       [
-        "last_heartbeat",
-        "Last liveness ping from the worker."
+        "Control",
+        "UI/CLI to trigger builds and set the goal state."
        ]
       ]
      },
      {
-      "t": "h3",
-      "text": "Dequeuing with ACID transactions"
+      "t": "h2",
+      "text": "Data flow"
      },
      {
       "t": "p",
-      "html": "Workers never delete rows; they claim the oldest queued job inside a transaction, so hundreds of workers can poll safely. If no job is queued, the transaction rolls back."
-     },
-     {
-      "t": "pre",
-      "text": "BEGIN;\nSELECT * FROM jobs\n  WHERE status = 'queued'\n  ORDER BY created_at ASC\n  LIMIT 1;\n-- if none: ROLLBACK;\nUPDATE jobs SET status = 'running' WHERE id = :id;\nCOMMIT;"
-     },
-     {
-      "t": "p",
-      "html": "An index on `(status, created_at)` keeps this query fast under load (e.g., 100 workers polling every 5 s ≈ 20 transactions/s)."
-     },
-     {
-      "t": "h3",
-      "text": "Storing the binary"
-     },
-     {
-      "t": "p",
-      "html": "The worker builds the binary and writes it to the blob store (GCS). Only after the write succeeds does it set `status = succeeded`, so a build is never marked done before it is persisted."
-     },
-     {
-      "t": "h3",
-      "text": "Handling worker failures"
-     },
-     {
-      "t": "p",
-      "html": "A worker that dies mid-build would leave a job `running` forever. While building, each worker sends a **heartbeat** (every 3–5 min) that updates `last_heartbeat`. A separate auxiliary service scans for `running` jobs whose heartbeat is older than 2–3× the interval and resets them to `queued` (keeping the original `created_at`)."
-     },
-     {
-      "t": "h3",
-      "text": "Sizing the worker pool"
-     },
-     {
-      "t": "p",
-      "html": "At 15 min per build a worker completes ~100 builds/day, so 5,000 builds/day needs ~50 workers. Load is not uniform (peak vs. off-peak), so the pool scales horizontally—add workers at peak, remove them off-peak—and vertically if build time drops."
+      "html": "Commit → job (SQL) → worker builds → binary to blob store → async replication to regional buckets → replication-status service marks deployable → engineer sets goal state in KVS → regional KVS watch → peers download via P2P."
      },
      {
       "t": "h2",
-      "text": "Part 2 — Deploying code"
+      "text": "Two parts, one pipeline"
      },
      {
-      "t": "h3",
+      "t": "p",
+      "html": "Building is throughput-bound (workers); deploying is distribution-bound (replication + P2P). Splitting them lets each scale independently and keeps workers unblocked by replication lag."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail the build queue, failure handling, replication, and P2P distribution."
+     },
+     {
+      "t": "h2",
+      "text": "The job queue"
+     },
+     {
+      "t": "p",
+      "html": "The queue is a SQL table (`jobs`) so state is durable. Workers claim the oldest queued job inside an ACID transaction, then build and store the binary; only after the write succeeds is the status set to `succeeded`."
+     },
+     {
+      "t": "pre",
+      "text": "BEGIN;\nSELECT * FROM jobs WHERE status='queued' ORDER BY created_at ASC LIMIT 1;\n-- none: ROLLBACK;\nUPDATE jobs SET status='running' WHERE id=:id;\nCOMMIT;"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/deploy_build.svg",
+      "alt": "Build pipeline and heartbeat"
+     },
+     {
+      "t": "h2",
+      "text": "Failure handling"
+     },
+     {
+      "t": "p",
+      "html": "Workers send a **heartbeat** (every 3–5 min) while building. An auxiliary service finds `running` jobs with a stale heartbeat and resets them to `queued`, so a dead worker never strands a build."
+     },
+     {
+      "t": "h2",
       "text": "Regional replication"
      },
      {
       "t": "p",
-      "html": "A single global bucket cannot serve hundreds of thousands of machines. The binary is replicated **asynchronously** from the main blob store to per-region buckets; workers are not blocked on replication. Each region's bucket serves the machines in that region."
+      "html": "The binary is replicated **asynchronously** to per-region buckets; workers are not blocked. A replication-status service tracks which builds are fully replicated and therefore deployable."
      },
      {
-      "t": "h3",
-      "text": "Replication-status service"
+      "t": "h2",
+      "text": "Goal state and P2P"
      },
      {
-      "t": "p",
-      "html": "A separate service watches the main bucket, checks every regional bucket, and records per-build replication status (build name, status = deployable) in a database. The UI uses this so engineers can only deploy builds that are fully replicated."
-     },
-     {
-      "t": "h3",
-      "text": "Goal state in a key-value store"
+      "t": "img",
+      "src": "assets/img/deploy_deploy.svg",
+      "alt": "Goal state and P2P distribution"
      },
      {
       "t": "p",
-      "html": "Pressing “deploy B1” writes the goal state to a global key-value store (etcd/ZooKeeper), e.g. `build_version = b1`. Regional KVS instances watch the global value (polling every few seconds) and update their local copy."
+      "html": "Deploying writes `build_version` to a global KVS (etcd/ZooKeeper). Regional KVS instances watch it; machines at steady state poll their regional KVS and, on a change, download the binary over a **peer-to-peer network**—the only way 10 GB × hundreds of thousands of machines fits in 30 minutes."
      },
      {
-      "t": "h3",
-      "text": "Peer-to-peer distribution"
+      "t": "h2",
+      "text": "Production concerns"
      },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Mitigation"
+       ],
+       [
+        "Worker dies mid-build",
+        "Heartbeat + reset to queued"
+       ],
+       [
+        "Replication lag",
+        "Status service gates deployability"
+       ],
+       [
+        "Region loss",
+        "Regional buckets/KVS; fail over"
+       ],
+       [
+        "Bad deploy",
+        "Goal state rollback to last good build"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
      {
       "t": "p",
-      "html": "At steady state, each machine polls its regional KVS; if `build_version` differs from the build it is running, it downloads the binary over a **peer-to-peer network**. P2P is what makes 10 GB × hundreds of thousands of machines fit inside the 30-minute target—far faster than clients downloading one-by-one from a bucket."
+      "html": "We evaluate the design against the requirements, with SLOs and failure readiness."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Availability",
+        "Daily backups, GSLB, replicated components."
+       ],
+       [
+        "Scalability",
+        "Sharding, consistent hashing, horizontal workers."
+       ],
+       [
+        "Latency",
+        "P2P distribution, regional buckets, caches."
+       ],
+       [
+        "Durability",
+        "SQL queue + blob store; wait for persist."
+       ],
+       [
+        "Unpredictability",
+        "Random ID within assigned ranges."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Service-level objectives"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "SLO",
+        "Target"
+       ],
+       [
+        "Build + deploy",
+        "< 30 min end-to-end"
+       ],
+       [
+        "Build success durability",
+        "No lost builds (SQL + GCS)"
+       ],
+       [
+        "Deployability",
+        "Only fully replicated builds"
+       ],
+       [
+        "Availability",
+        "2–3 nines"
+       ]
+      ]
      },
      {
       "t": "h2",
@@ -40377,19 +40527,19 @@
        ],
        [
         "SQL table as queue",
-        "Durable and transactional; needs indexing and polling."
+        "Durable/transactional; needs indexing."
        ],
        [
-        "Async regional replication",
-        "Workers stay unblocked; replication lag before deployability."
+        "Async replication",
+        "Workers unblocked; lag before deployable."
        ],
        [
         "Goal state in KVS",
-        "Simple, watchable config; eventual propagation to regions."
+        "Simple, watchable; eventual propagation."
        ],
        [
         "P2P distribution",
-        "Fast at scale; more complex than direct download."
+        "Fast at scale; more complex."
        ]
       ]
      },
@@ -40397,93 +40547,7 @@
       "t": "quote",
       "html": "Split the system into build and deploy, make the queue durable and transactional, replicate binaries per region, and distribute with a goal state plus peer-to-peer to hit the 30-minute target."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/introduction-to-code-deployment-system",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of a Code Deployment System",
-    "title": "Design of a Code Deployment System",
-    "slug": "design-of-a-code-deployment-system",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs a code deployment system: a control plane that orchestrates releases and a data plane that serves traffic, with strategies that make releases safe."
-     },
-     {
-      "t": "h2",
-      "text": "High-level design"
-     },
-     {
-      "t": "table",
-      "rows": [
-       [
-        "Component",
-        "Responsibility"
-       ],
-       [
-        "CI pipeline",
-        "Build, test, and publish versioned artifacts."
-       ],
-       [
-        "Deployment orchestrator",
-        "Plan and execute rollouts; track state."
-       ],
-       [
-        "Artifact store",
-        "Hold immutable build outputs."
-       ],
-       [
-        "Target fleet",
-        "Servers/containers that run the app."
-       ],
-       [
-        "Load balancer / router",
-        "Shift traffic between versions."
-       ],
-       [
-        "Health and metrics",
-        "Decide when to promote or roll back."
-       ]
-      ]
-     },
-     {
-      "t": "h2",
-      "text": "Deployment strategies"
-     },
-     {
-      "t": "li",
-      "html": "**Rolling:** Replace instances gradually; simple but mixed versions coexist."
-     },
-     {
-      "t": "li",
-      "html": "**Blue-green:** Run two environments and switch traffic; fast rollback, double cost."
-     },
-     {
-      "t": "li",
-      "html": "**Canary:** Send a small traffic slice to the new version and expand on success."
-     },
-     {
-      "t": "h2",
-      "text": "Detailed design"
-     },
-     {
-      "t": "p",
-      "html": "The orchestrator records the desired state (version, strategy, targets) and reconciles actual state. It gates each step on health checks and error-rate SLOs, and triggers automatic rollback when guardrails breach. Artifacts are immutable and content-addressed so any host can fetch the exact build."
-     },
-     {
-      "t": "h2",
-      "text": "Trade-offs"
-     },
-     {
-      "t": "p",
-      "html": "Canary is safest but slower; blue-green is fast but costly. Choose by risk tolerance and cost, and always make rollback a first-class, tested path."
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-a-code-deployment-system",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
