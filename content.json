@@ -41012,17 +41012,100 @@
   "slug": "design-a-leetcode-system",
   "lessons": [
    {
-    "name": "Introduction to the LeetCode System",
-    "title": "Introduction to the LeetCode System",
-    "slug": "introduction-to-the-leetcode-system",
+    "name": "System Design: LeetCode System",
+    "title": "System Design: LeetCode System",
+    "slug": "system-design-leetcode-system",
     "blocks": [
      {
       "t": "p",
-      "html": "A LeetCode-style system delivers coding problems, runs user code against tests, and judges submissions at scale. It combines content delivery, sandboxed execution, and queueing."
+      "html": "Learn to design a LeetCode-style system that serves coding problems, runs untrusted code in a sandbox, and judges submissions at scale."
      },
      {
       "t": "h2",
-      "text": "What it must do"
+      "text": "LeetCode System"
+     },
+     {
+      "t": "p",
+      "html": "A LeetCode-style system delivers coding problems, runs user code against tests, and judges submissions at scale. It combines content delivery, sandboxed execution, and queueing. The central challenge is executing **untrusted code safely** while keeping waits short and the judge fleet busy."
+     },
+     {
+      "t": "p",
+      "html": "The design separates a **content plane** (problems and test cases) from an **execution plane** (sandboxed runners and a judge), connected by a durable queue."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about isolation, scale, and latency. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How do we execute untrusted code safely?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do they scale?"
+     },
+     {
+      "t": "li",
+      "html": "How do we keep runners busy without long waits?"
+     },
+     {
+      "t": "li",
+      "html": "How do we prevent cheating and abuse?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the LeetCode system to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design a LeetCode system?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/41/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/41/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/41/3)**: sandboxing, the queue, and judging in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/41/4)**: how the design meets the requirements, SLOs, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our LeetCode system."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
      },
      {
       "t": "li",
@@ -41041,59 +41124,93 @@
       "html": "Prevent cheating and abuse."
      },
      {
-      "t": "h2",
-      "text": "Why it is hard"
-     },
-     {
-      "t": "p",
-      "html": "Executing untrusted code safely is the central challenge. The system needs isolation, resource limits, and a queue that keeps expensive runners busy without long waits."
+      "t": "li",
+      "html": "Support many languages."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Isolation:** untrusted code cannot harm the host or other users."
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** handle thousands of concurrent submissions."
+     },
+     {
+      "t": "li",
+      "html": "**Latency:** short queue and run times."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** the judge stays up under load."
+     },
+     {
+      "t": "li",
+      "html": "**Cost:** keep warm runners utilized."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Sandbox",
-        "Isolate and limit untrusted execution."
+        "Submissions per day",
+        "Millions"
        ],
        [
-        "Job queue",
-        "Match submissions to runners."
+        "Concurrent submissions",
+        "Thousands"
        ],
        [
-        "Test-case store",
-        "Hold inputs and expected outputs."
+        "Run time limit",
+        "Seconds"
        ],
        [
-        "Judge service",
-        "Compare outputs and score."
+        "Languages",
+        "10+"
+       ],
+       [
+        "Runner pool",
+        "Hundreds"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/introduction-to-the-leetcode-system",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of the LeetCode System",
-    "title": "Design of the LeetCode System",
-    "slug": "design-of-the-leetcode-system",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs the LeetCode system: a control plane for content and submissions, and a sandboxed execution plane that judges code."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**Web/API tier, submission service, queue, sandboxed runner cluster, judge, results store, content service.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/leetcode_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
+      "t": "p",
+      "html": "A control plane serves content and submissions; an execution plane runs sandboxed code and judges it."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -41125,12 +41242,53 @@
        [
         "Results store",
         "Persist verdicts and history."
+       ],
+       [
+        "Content service",
+        "Problems and test data."
        ]
       ]
      },
      {
       "t": "h2",
+      "text": "Data flow"
+     },
+     {
+      "t": "p",
+      "html": "Web/API → submission service → queue → runner (sandbox) → judge → results store. The content service stores problems and versioned test data so verdicts remain reproducible."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/leetcode_flow.svg",
+      "alt": "Submission flow"
+     },
+     {
+      "t": "h2",
+      "text": "Two planes"
+     },
+     {
+      "t": "p",
+      "html": "The content plane is read-heavy and cacheable; the execution plane is CPU-bound and isolated. Splitting them lets each scale independently and keeps the web tier responsive."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail sandboxing, the queue, and judging."
+     },
+     {
+      "t": "h2",
       "text": "Sandboxed execution"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/leetcode_sandbox.svg",
+      "alt": "Sandbox isolation"
      },
      {
       "t": "li",
@@ -41142,28 +41300,172 @@
      },
      {
       "t": "li",
-      "html": "Use a pool of warm runners to reduce cold-start latency."
+      "html": "Use a pool of **warm runners** to reduce cold-start latency."
      },
      {
       "t": "h2",
-      "text": "Detailed design"
+      "text": "Queue and scheduling"
      },
      {
       "t": "p",
-      "html": "The submission service validates input and enqueues a job. Runners pull jobs, execute against hidden and public tests, and report results to the judge, which assigns a verdict. A separate content pipeline stores problems and test data, versioned so verdicts remain reproducible."
+      "html": "A durable queue matches submissions to runners. Jobs are FIFO with per-language pools; the queue absorbs spikes and keeps runners utilized without unbounded waits."
+     },
+     {
+      "t": "h2",
+      "text": "Judging"
+     },
+     {
+      "t": "p",
+      "html": "The judge compares output against expected results (public and hidden tests), measures runtime and memory, and assigns a verdict (accepted, wrong answer, TLE, MLE, runtime error). Test data is versioned so results are reproducible."
+     },
+     {
+      "t": "h2",
+      "text": "Abuse prevention"
+     },
+     {
+      "t": "li",
+      "html": "Rate-limit submissions per user; detect and block cheating (hardcoded outputs, network calls)."
+     },
+     {
+      "t": "li",
+      "html": "Quarantine suspicious submissions for review."
+     },
+     {
+      "t": "h2",
+      "text": "Production concerns"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Mitigation"
+       ],
+       [
+        "Runner crash",
+        "Job requeued; idempotent judge"
+       ],
+       [
+        "Malicious code",
+        "Isolation, no network, resource caps"
+       ],
+       [
+        "Queue backlog",
+        "Autoscale runners; priority queues"
+       ],
+       [
+        "Noisy neighbor",
+        "Per-runner limits; warm pool isolation"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements, with SLOs and failure readiness."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Isolation",
+        "Containers/micro-VMs, no network, caps."
+       ],
+       [
+        "Scalability",
+        "Horizontal runners, per-language pools."
+       ],
+       [
+        "Latency",
+        "Warm pool, bounded queue."
+       ],
+       [
+        "Availability",
+        "Redundant runners, requeue."
+       ],
+       [
+        "Cost",
+        "Warm pool utilization, autoscaling."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Service-level objectives"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "SLO",
+        "Target"
+       ],
+       [
+        "Queue wait",
+        "< 2 s p95"
+       ],
+       [
+        "Run overhead",
+        "< 1 s p95"
+       ],
+       [
+        "Judge availability",
+        "99.9%+"
+       ],
+       [
+        "Isolation",
+        "No host escape"
+       ]
+      ]
      },
      {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Isolation strength vs. startup latency is the key trade-off. Stronger sandboxes are safer but slower; warm pools and batching recover throughput."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Isolation strength",
+        "Safety vs. startup latency."
+       ],
+       [
+        "Warm pool",
+        "Fast starts vs. idle cost."
+       ],
+       [
+        "Hidden tests",
+        "Fairness vs. feedback."
+       ],
+       [
+        "Queue vs. batch",
+        "Latency vs. throughput."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "Executing untrusted code safely is the whole game. Isolate strongly, warm the pool, and keep the queue bounded so the judge stays busy without making users wait."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-the-leetcode-system",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
