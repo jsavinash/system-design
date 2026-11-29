@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -23,37 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Enable Pages (diagnostic)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set +e
-          out="enable POST/PUT diagnostics"
-          code=$(curl -s -o /tmp/r1 -w "%{http_code}" -X POST \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/${GITHUB_REPOSITORY}/pages \
-            -d '{"build_type":"workflow"}')
-          body=$(cat /tmp/r1)
-          out="POST /pages -> ${code}
-${body}"
-          if [ "${code}" != "201" ] && [ "${code}" != "204" ]; then
-            code2=$(curl -s -o /tmp/r2 -w "%{http_code}" -X PUT \
-              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-              -H "Accept: application/vnd.github+json" \
-              https://api.github.com/repos/${GITHUB_REPOSITORY}/pages \
-              -d '{"source":{"branch":"main","path":"/"}}')
-            out="${out}
-PUT /pages -> ${code2}
-$(cat /tmp/r2)"
-          fi
-          printf '%s\n' "${out}"
-          b64=$(printf '%s' "${out}" | base64 -w0)
-          curl -s -o /dev/null -w "debug write=%{http_code}\n" -X PUT \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/pages-debug.txt \
-            -d "{\"message\":\"pages enable debug\",\"content\":\"${b64}\",\"branch\":\"main\"}"
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
