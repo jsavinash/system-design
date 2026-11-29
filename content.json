@@ -40557,17 +40557,100 @@
   "slug": "design-a-payment-system",
   "lessons": [
    {
-    "name": "Introduction to the Payment System",
-    "title": "Introduction to the Payment System",
-    "slug": "introduction-to-the-payment-system",
+    "name": "System Design: Payment System",
+    "title": "System Design: Payment System",
+    "slug": "system-design-payment-system",
     "blocks": [
      {
       "t": "p",
-      "html": "A payment system moves money between parties reliably and securely. It is a domain where correctness, idempotency, and auditability matter more than raw scale."
+      "html": "Learn to design a payment system that moves money reliably and securely, with exactly-once effects and a full audit trail."
      },
      {
       "t": "h2",
-      "text": "What it must do"
+      "text": "Payment System"
+     },
+     {
+      "t": "p",
+      "html": "A payment system moves money between parties reliably and securely. It is a domain where correctness, idempotency, and auditability matter more than raw scale: money cannot be lost or duplicated, networks fail mid-transaction, and users retry."
+     },
+     {
+      "t": "p",
+      "html": "The design separates **payment orchestration**, an append-only **ledger**, and **external integrations**, with reconciliation to resolve uncertain outcomes. The guiding principle is **exactly-once effects** through idempotency and a double-entry ledger."
+     },
+     {
+      "t": "h2",
+      "text": "Design problem"
+     },
+     {
+      "t": "p",
+      "html": "As system designers, we should reason about correctness, security, and scale. There are many interesting questions:"
+     },
+     {
+      "t": "li",
+      "html": "How is this application designed?"
+     },
+     {
+      "t": "li",
+      "html": "How do we guarantee a payment happens exactly once?"
+     },
+     {
+      "t": "li",
+      "html": "What components are involved, and how do they interact?"
+     },
+     {
+      "t": "li",
+      "html": "How do we integrate with banks and card networks safely?"
+     },
+     {
+      "t": "li",
+      "html": "How do we reconcile when providers are inconsistent?"
+     },
+     {
+      "t": "p",
+      "html": "In this chapter, we’ll focus on the high-level and detailed design of the payment system to answer the above questions."
+     },
+     {
+      "t": "h2",
+      "text": "How will we design a payment system?"
+     },
+     {
+      "t": "p",
+      "html": "We’ve divided the design into the following lessons:"
+     },
+     {
+      "t": "li",
+      "html": "**[Requirements](#/40/1)**: functional and non-functional requirements, and resource estimation."
+     },
+     {
+      "t": "li",
+      "html": "**[High-level Design](#/40/2)**: the high-level architecture and data flow."
+     },
+     {
+      "t": "li",
+      "html": "**[Detailed Design](#/40/3)**: the ledger, idempotency, and reconciliation in detail."
+     },
+     {
+      "t": "li",
+      "html": "**[Evaluation](#/40/4)**: how the design meets the requirements, SLOs, and trade-offs."
+     },
+     {
+      "t": "p",
+      "html": "Let’s start by discussing the requirements of our payment system."
+     }
+    ]
+   },
+   {
+    "name": "Requirements",
+    "title": "Requirements",
+    "slug": "requirements",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We list the functional and non-functional requirements, then estimate capacity."
+     },
+     {
+      "t": "h2",
+      "text": "Functional requirements"
      },
      {
       "t": "li",
@@ -40586,59 +40669,93 @@
       "html": "Guarantee exactly-once effects and a full audit trail."
      },
      {
-      "t": "h2",
-      "text": "Why it is hard"
-     },
-     {
-      "t": "p",
-      "html": "Money cannot be lost or duplicated. Networks fail mid-transaction, users retry, and external providers are inconsistent. The system must be idempotent, transactional, and reconciled."
+      "t": "li",
+      "html": "Support multiple currencies and idempotency."
      },
      {
       "t": "h2",
-      "text": "Key concepts"
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Correctness:** no lost or duplicated money; a balanced ledger."
+     },
+     {
+      "t": "li",
+      "html": "**Availability:** high; payment failures are costly."
+     },
+     {
+      "t": "li",
+      "html": "**Security:** PCI compliance, tokenization, least privilege."
+     },
+     {
+      "t": "li",
+      "html": "**Auditability:** every movement recorded immutably."
+     },
+     {
+      "t": "li",
+      "html": "**Scale:** thousands of transactions per second at peak."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
      },
      {
       "t": "table",
       "rows": [
        [
-        "Concept",
-        "Purpose"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Idempotency keys",
-        "Prevent duplicate charges on retry."
+        "Transactions per day",
+        "Millions"
        ],
        [
-        "Double-entry ledger",
-        "Record every movement immutably."
+        "Peak TPS",
+        "Thousands"
        ],
        [
-        "Reconciliation",
-        "Match internal records with providers."
+        "Ledger entries",
+        "2 per transaction"
        ],
        [
-        "PCI compliance",
-        "Protect card data and reduce scope."
+        "Retention",
+        "Years (audit)"
+       ],
+       [
+        "Availability target",
+        "99.99%+"
        ]
       ]
-     }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/introduction-to-the-payment-system",
-    "locked": false,
-    "premium": false
-   },
-   {
-    "name": "Design of a Payment System",
-    "title": "Design of a Payment System",
-    "slug": "design-of-a-payment-system",
-    "blocks": [
-     {
-      "t": "p",
-      "html": "This lesson designs a payment system with a clear separation between the payment orchestration, the ledger, and external integrations."
      },
      {
       "t": "h2",
-      "text": "High-level design"
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**API gateway, payment service, double-entry ledger, provider adapters, reconciliation job, idempotency store.**"
+     }
+    ]
+   },
+   {
+    "name": "High-level Design",
+    "title": "High-level Design",
+    "slug": "high-level-design",
+    "blocks": [
+     {
+      "t": "img",
+      "src": "assets/img/payment_highlevel.svg",
+      "alt": "High-level architecture"
+     },
+     {
+      "t": "p",
+      "html": "A thin orchestration layer drives payments; the ledger is the source of truth; adapters talk to external providers."
+     },
+     {
+      "t": "h2",
+      "text": "High-level architecture"
      },
      {
       "t": "table",
@@ -40649,7 +40766,7 @@
        ],
        [
         "API gateway",
-        "Authenticate and rate-limit requests."
+        "Authenticate and rate-limit."
        ],
        [
         "Payment service",
@@ -40666,49 +40783,226 @@
        [
         "Reconciliation job",
         "Detect and fix mismatches."
+       ],
+       [
+        "Idempotency store",
+        "Deduplicate retries."
        ]
       ]
      },
      {
       "t": "h2",
-      "text": "Payment flow"
-     },
-     {
-      "t": "li",
-      "html": "Client creates a payment with an **idempotency key**."
-     },
-     {
-      "t": "li",
-      "html": "Payment service authorizes via the provider adapter."
-     },
-     {
-      "t": "li",
-      "html": "On success, the ledger records the movement and the payment is captured."
-     },
-     {
-      "t": "li",
-      "html": "Retries reuse the same key, so the effect happens once."
-     },
-     {
-      "t": "h2",
-      "text": "Detailed design"
+      "text": "Data flow"
      },
      {
       "t": "p",
-      "html": "The ledger is the source of truth: every credit has a matching debit. Provider calls are wrapped with timeouts and retries, and uncertain outcomes are resolved by reconciliation rather than blind retries. Card data is tokenized to stay out of PCI scope."
+      "html": "Client → gateway → payment service → provider adapter (authorize/capture) → ledger records the movement → reconciliation matches internal records with providers. Retries reuse the same idempotency key."
+     },
+     {
+      "t": "img",
+      "src": "assets/img/payment_flow.svg",
+      "alt": "Payment flow"
+     },
+     {
+      "t": "h2",
+      "text": "Why a ledger"
+     },
+     {
+      "t": "p",
+      "html": "The ledger is the source of truth: every credit has a matching debit. This makes balances auditable and prevents silent loss or duplication, even under partial failure."
+     }
+    ]
+   },
+   {
+    "name": "Detailed Design",
+    "title": "Detailed Design",
+    "slug": "detailed-design",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We detail the ledger, idempotency, and reconciliation."
+     },
+     {
+      "t": "h2",
+      "text": "Double-entry ledger"
+     },
+     {
+      "t": "img",
+      "src": "assets/img/payment_ledger.svg",
+      "alt": "Idempotency and double-entry ledger"
+     },
+     {
+      "t": "p",
+      "html": "Every movement is recorded as a balanced pair (debit and credit). The ledger is append-only and immutable, so the full history is reproducible and auditable."
+     },
+     {
+      "t": "h2",
+      "text": "Idempotency"
+     },
+     {
+      "t": "p",
+      "html": "Each payment carries an **idempotency key**. The payment service stores the key with its result; retries with the same key return the original outcome instead of charging again. This is how exactly-once effects are achieved over at-least-once networks."
+     },
+     {
+      "t": "h2",
+      "text": "Provider integration"
+     },
+     {
+      "t": "li",
+      "html": "Wrap provider calls with timeouts and bounded retries."
+     },
+     {
+      "t": "li",
+      "html": "Tokenize card data to stay out of PCI scope."
+     },
+     {
+      "t": "li",
+      "html": "Treat uncertain outcomes as **pending**, not success or failure."
+     },
+     {
+      "t": "h2",
+      "text": "Reconciliation"
+     },
+     {
+      "t": "p",
+      "html": "A reconciliation job compares internal records with provider statements, flags mismatches, and resolves them (retry, reverse, or alert). It runs continuously and is the safety net for distributed inconsistency."
+     },
+     {
+      "t": "h2",
+      "text": "Production concerns"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Failure",
+        "Mitigation"
+       ],
+       [
+        "Timeout mid-charge",
+        "Idempotency key + status lookup"
+       ],
+       [
+        "Provider outage",
+        "Queue + retry; mark pending"
+       ],
+       [
+        "Duplicate retry",
+        "Idempotency store rejects"
+       ],
+       [
+        "Ledger corruption",
+        "Append-only + audits + backups"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Evaluation",
+    "title": "Evaluation",
+    "slug": "evaluation",
+    "blocks": [
+     {
+      "t": "p",
+      "html": "We evaluate the design against the requirements, with SLOs and failure readiness."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Technique"
+       ],
+       [
+        "Correctness",
+        "Double-entry ledger + idempotency."
+       ],
+       [
+        "Availability",
+        "Redundancy, queueing, failover."
+       ],
+       [
+        "Security",
+        "Tokenization, PCI scope reduction, ACLs."
+       ],
+       [
+        "Auditability",
+        "Append-only ledger, backups."
+       ],
+       [
+        "Scale",
+        "Sharding by account, horizontal adapters."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Service-level objectives"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "SLO",
+        "Target"
+       ],
+       [
+        "Authorization latency",
+        "< 500 ms p95"
+       ],
+       [
+        "Ledger durability",
+        "No loss (append-only + backups)"
+       ],
+       [
+        "Reconciliation",
+        "Daily + continuous"
+       ],
+       [
+        "Availability",
+        "99.99%+"
+       ]
+      ]
      },
      {
       "t": "h2",
       "text": "Trade-offs"
      },
      {
-      "t": "p",
-      "html": "Strong consistency and auditability add latency and complexity. Prefer correctness over speed for money movement, and invest in reconciliation and alerting."
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "Strong consistency",
+        "Correctness over latency."
+       ],
+       [
+        "Idempotency store",
+        "Dedup at the cost of state."
+       ],
+       [
+        "Provider vs. direct",
+        "Reach vs. control and cost."
+       ],
+       [
+        "Synchronous vs. async",
+        "Simplicity vs. resilience."
+       ]
+      ]
+     },
+     {
+      "t": "quote",
+      "html": "Money movement must be correct before it is fast. Use a double-entry ledger and idempotency keys so retries are safe, and reconciliation to catch what networks and providers get wrong."
      }
-    ],
-    "href": "/courses/grokking-the-system-design-interview/design-of-a-payment-system",
-    "locked": false,
-    "premium": false
+    ]
    }
   ]
  },
