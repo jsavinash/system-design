@@ -40112,85 +40112,7 @@
     "blocks": [
      {
       "t": "p",
-      "html": "A code deployment system automates the distribution of software code across environments, ensuring smooth transitions from development to production while minimizing risk. Key stages include version control, continuous integration, automated testing, and deployment to staging and production. Deployment strategies such as rolling, blue-green, and canary manage updates with minimal downtime."
-     },
-     {
-      "t": "h2",
-      "text": "What is a code deployment system?"
-     },
-     {
-      "t": "p",
-      "html": "A code deployment system—often called a **deployment pipeline** or **continuous deployment system**—automates software distribution across environments like testing, staging, and production. A staging environment closely mimics production and is used to validate changes before end users see them. Its primary objective is to release code changes efficiently while minimizing disruption and risk."
-     },
-     {
-      "t": "h3",
-      "text": "Steps involved in the code deployment system"
-     },
-     {
-      "t": "li",
-      "html": "**Version control:** developers commit changes to a version control system (such as Git) to manage and track the codebase."
-     },
-     {
-      "t": "li",
-      "html": "**Continuous integration (CI):** developers frequently merge changes into a shared repository; preliminary automated tests run immediately to keep the codebase stable."
-     },
-     {
-      "t": "li",
-      "html": "**Build phase:** the system compiles the code, resolves dependencies, and generates deployable artifacts (binaries)."
-     },
-     {
-      "t": "li",
-      "html": "**Automated testing:** extensive tests detect regressions or defects introduced by the changes."
-     },
-     {
-      "t": "li",
-      "html": "**Staging deployment:** the artifact is deployed to a staging environment that mirrors production for final validation."
-     },
-     {
-      "t": "li",
-      "html": "**Production deployment:** the release is rolled out to production using a chosen strategy (rolling, blue-green, or canary)."
-     },
-     {
-      "t": "li",
-      "html": "**Monitoring and health checks:** metrics and health checks confirm the release is healthy and gate promotion."
-     },
-     {
-      "t": "li",
-      "html": "**Rollback:** if guardrails breach, the system returns to the last known-good version."
-     },
-     {
-      "t": "h3",
-      "text": "Code deployment strategies"
-     },
-     {
-      "t": "table",
-      "rows": [
-       [
-        "Strategy",
-        "How it works",
-        "Trade-off"
-       ],
-       [
-        "Recreate",
-        "Stop old version, start new.",
-        "Downtime; simple."
-       ],
-       [
-        "Rolling",
-        "Replace instances gradually.",
-        "Mixed versions coexist; no downtime."
-       ],
-       [
-        "Blue-green",
-        "Run two environments; switch traffic.",
-        "Fast rollback; double cost."
-       ],
-       [
-        "Canary",
-        "Send a small traffic slice to the new version.",
-        "Safest; slower rollout."
-       ]
-      ]
+      "html": "A **global, fast code deployment system** takes code that has been merged to the main branch, builds it into a binary, and ships that binary to hundreds of thousands of application servers across the world. The design has two clear subsystems: **building code** and **deploying code**."
      },
      {
       "t": "h2",
@@ -40202,19 +40124,23 @@
      },
      {
       "t": "li",
-      "html": "Build code into versioned, immutable artifacts."
+      "html": "Build a specific commit (identified by its SHA) into a deployable binary."
      },
      {
       "t": "li",
-      "html": "Deploy artifacts across many servers and environments."
+      "html": "Deploy that binary globally to all application servers."
      },
      {
       "t": "li",
-      "html": "Support staging and production promotion with approvals."
+      "html": "Let engineers trigger a build and then a deployment from a UI or CLI."
      },
      {
       "t": "li",
-      "html": "Monitor releases and roll back on failure."
+      "html": "Persist the historical status of every build for a long time."
+     },
+     {
+      "t": "li",
+      "html": "Only allow deployment of builds that have been replicated to every region."
      },
      {
       "t": "h3",
@@ -40222,19 +40148,23 @@
      },
      {
       "t": "li",
-      "html": "**Availability:** deployments must not cause downtime for users."
+      "html": "**Availability:** 2–3 nines is acceptable; the system must be available to roll back or roll forward during outages."
      },
      {
       "t": "li",
-      "html": "**Fault tolerance:** partial failures must not take down the whole system."
+      "html": "**Latency:** the entire build + deploy must finish within **30 minutes**."
      },
      {
       "t": "li",
-      "html": "**Security:** artifacts and secrets are protected; only authorized releases ship."
+      "html": "**Scale:** 5–10 regions, hundreds of thousands of machines, up to **10 GB** binaries."
      },
      {
       "t": "li",
-      "html": "**Auditability:** every deployment is recorded and traceable."
+      "html": "**Throughput:** thousands of builds/deploys per day (assume 5,000)."
+     },
+     {
+      "t": "li",
+      "html": "**Horizontally scalable:** add or remove workers with load."
      },
      {
       "t": "h2",
@@ -40244,54 +40174,228 @@
       "t": "table",
       "rows": [
        [
-        "Resource",
-        "Considerations"
+        "Quantity",
+        "Estimate"
        ],
        [
-        "Storage",
-        "Versioned artifacts and build outputs; retention policy."
+        "Builds per day",
+        "5,000"
        ],
        [
-        "Bandwidth",
-        "Artifact distribution to many servers/regions."
+        "Build time (worst case)",
+        "15 minutes"
        ],
        [
-        "Servers",
-        "Build fleet, staging, and production capacity; peak rollout."
+        "Builds per worker per day",
+        "~100 (24h / 15m)"
+       ],
+       [
+        "Workers needed",
+        "5,000 / 100 ≈ 50"
+       ],
+       [
+        "Regions",
+        "5–10"
+       ],
+       [
+        "Machines",
+        "Hundreds of thousands"
+       ],
+       [
+        "Binary size",
+        "Up to 10 GB"
+       ],
+       [
+        "End-to-end target",
+        "30 minutes"
        ]
       ]
      },
      {
-      "t": "p",
-      "html": "Estimate artifact size × number of versions × retention for storage; artifact size × servers × rollout frequency for bandwidth; and build/rollout concurrency for the server fleet. Pre-scale for peak release windows."
+      "t": "h2",
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**SQL database:** the job queue and build-status store."
+     },
+     {
+      "t": "li",
+      "html": "**Worker pool:** builds binaries from commits."
+     },
+     {
+      "t": "li",
+      "html": "**Blob store (e.g., GCS):** stores built binaries."
+     },
+     {
+      "t": "li",
+      "html": "**Regional buckets:** per-region binary caches."
+     },
+     {
+      "t": "li",
+      "html": "**Key-value store (etcd/ZooKeeper):** the deployment goal state."
+     },
+     {
+      "t": "li",
+      "html": "**Peer-to-peer network:** distributes binaries to machines."
      },
      {
       "t": "h2",
-      "text": "Building blocks we will use"
+      "text": "Part 1 — Building code"
      },
      {
-      "t": "li",
-      "html": "**Version control** and **CI** to produce builds."
+      "t": "h3",
+      "text": "The job queue"
      },
      {
-      "t": "li",
-      "html": "**Artifact store** for immutable, versioned outputs."
+      "t": "p",
+      "html": "When a commit is merged to master, a **job** is created. The queue is a SQL table (`jobs`) so state is durable and every historical build keeps its status. Each row is a job:"
      },
      {
-      "t": "li",
-      "html": "**Deployment orchestrator** to plan and execute rollouts."
+      "t": "table",
+      "rows": [
+       [
+        "Column",
+        "Meaning"
+       ],
+       [
+        "id",
+        "Auto-generated job id."
+       ],
+       [
+        "name",
+        "Job name."
+       ],
+       [
+        "binary_name",
+        "Name of the produced binary in the blob store."
+       ],
+       [
+        "sha",
+        "Commit SHA being built."
+       ],
+       [
+        "created_at",
+        "When the job was queued."
+       ],
+       [
+        "status",
+        "queued / running / succeeded / failed / cancelled."
+       ],
+       [
+        "last_heartbeat",
+        "Last liveness ping from the worker."
+       ]
+      ]
      },
      {
-      "t": "li",
-      "html": "**Load balancer / router** to shift traffic between versions."
+      "t": "h3",
+      "text": "Dequeuing with ACID transactions"
      },
      {
-      "t": "li",
-      "html": "**Health checks and metrics** to gate promotion and trigger rollback."
+      "t": "p",
+      "html": "Workers never delete rows; they claim the oldest queued job inside a transaction, so hundreds of workers can poll safely. If no job is queued, the transaction rolls back."
+     },
+     {
+      "t": "pre",
+      "text": "BEGIN;\nSELECT * FROM jobs\n  WHERE status = 'queued'\n  ORDER BY created_at ASC\n  LIMIT 1;\n-- if none: ROLLBACK;\nUPDATE jobs SET status = 'running' WHERE id = :id;\nCOMMIT;"
+     },
+     {
+      "t": "p",
+      "html": "An index on `(status, created_at)` keeps this query fast under load (e.g., 100 workers polling every 5 s ≈ 20 transactions/s)."
+     },
+     {
+      "t": "h3",
+      "text": "Storing the binary"
+     },
+     {
+      "t": "p",
+      "html": "The worker builds the binary and writes it to the blob store (GCS). Only after the write succeeds does it set `status = succeeded`, so a build is never marked done before it is persisted."
+     },
+     {
+      "t": "h3",
+      "text": "Handling worker failures"
+     },
+     {
+      "t": "p",
+      "html": "A worker that dies mid-build would leave a job `running` forever. While building, each worker sends a **heartbeat** (every 3–5 min) that updates `last_heartbeat`. A separate auxiliary service scans for `running` jobs whose heartbeat is older than 2–3× the interval and resets them to `queued` (keeping the original `created_at`)."
+     },
+     {
+      "t": "h3",
+      "text": "Sizing the worker pool"
+     },
+     {
+      "t": "p",
+      "html": "At 15 min per build a worker completes ~100 builds/day, so 5,000 builds/day needs ~50 workers. Load is not uniform (peak vs. off-peak), so the pool scales horizontally—add workers at peak, remove them off-peak—and vertically if build time drops."
+     },
+     {
+      "t": "h2",
+      "text": "Part 2 — Deploying code"
+     },
+     {
+      "t": "h3",
+      "text": "Regional replication"
+     },
+     {
+      "t": "p",
+      "html": "A single global bucket cannot serve hundreds of thousands of machines. The binary is replicated **asynchronously** from the main blob store to per-region buckets; workers are not blocked on replication. Each region's bucket serves the machines in that region."
+     },
+     {
+      "t": "h3",
+      "text": "Replication-status service"
+     },
+     {
+      "t": "p",
+      "html": "A separate service watches the main bucket, checks every regional bucket, and records per-build replication status (build name, status = deployable) in a database. The UI uses this so engineers can only deploy builds that are fully replicated."
+     },
+     {
+      "t": "h3",
+      "text": "Goal state in a key-value store"
+     },
+     {
+      "t": "p",
+      "html": "Pressing “deploy B1” writes the goal state to a global key-value store (etcd/ZooKeeper), e.g. `build_version = b1`. Regional KVS instances watch the global value (polling every few seconds) and update their local copy."
+     },
+     {
+      "t": "h3",
+      "text": "Peer-to-peer distribution"
+     },
+     {
+      "t": "p",
+      "html": "At steady state, each machine polls its regional KVS; if `build_version` differs from the build it is running, it downloads the binary over a **peer-to-peer network**. P2P is what makes 10 GB × hundreds of thousands of machines fit inside the 30-minute target—far faster than clients downloading one-by-one from a bucket."
+     },
+     {
+      "t": "h2",
+      "text": "Trade-offs"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Decision",
+        "Trade-off"
+       ],
+       [
+        "SQL table as queue",
+        "Durable and transactional; needs indexing and polling."
+       ],
+       [
+        "Async regional replication",
+        "Workers stay unblocked; replication lag before deployability."
+       ],
+       [
+        "Goal state in KVS",
+        "Simple, watchable config; eventual propagation to regions."
+       ],
+       [
+        "P2P distribution",
+        "Fast at scale; more complex than direct download."
+       ]
+      ]
      },
      {
       "t": "quote",
-      "html": "A deployment system is only as good as its rollback. Make every release gradual, observable, and reversible."
+      "html": "Split the system into build and deploy, make the queue durable and transactional, replicate binaries per region, and distribute with a goal state plus peer-to-peer to hit the 30-minute target."
      }
     ],
     "href": "/courses/grokking-the-system-design-interview/introduction-to-code-deployment-system",
