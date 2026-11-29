@@ -35086,110 +35086,454 @@
     "slug": "system-design-web-crawler",
     "blocks": [
      {
-      "t": "h1",
-      "text": "System Design: Web Crawler",
-      "id": ""
-     },
-     {
       "t": "p",
-      "html": "Learn about the web crawler service."
-     },
-     {
-      "t": "li",
-      "html": "Introduction"
-     },
-     {
-      "t": "li",
-      "html": "Additional benefits",
-      "depth": 1
-     },
-     {
-      "t": "li",
-      "html": "How will we design a Web crawler?"
+      "html": "A **web crawler** is a bot that systematically scours the World Wide Web for content, starting from a pool of seed URLs and saving what it finds in data stores for later use. It is the foundation of search engines: crawlers fetch pages, parse content, and extract URLs for further crawling, feeding downstream stages such as data cleaning, indexing, relevance scoring (e.g., PageRank), URL frontier management, and analytics. This lesson focuses on the crawler itself, excluding indexing and ranking."
      },
      {
       "t": "h2",
-      "text": "Introduction",
-      "id": "Introduction"
-     },
-     {
-      "t": "p",
-      "html": "A **web crawler** is an Internet bot that systematically scours the world wide web (WWW) for content, starting its operation from a pool of seed URLs. This process of acquiring content from the WWW is called **crawling**. It further saves the crawled content in the data stores. The process of efficiently saving data for subsequent use is called **storing**."
-     },
-     {
-      "t": "p",
-      "html": "This is the first step that’s performed by search engines; the stored data is used for indexing and ranking purposes. This specific design problem is limited to web crawlers and doesn’t include explanations of the later stages of indexing and ranking in the search engines."
-     },
-     {
-      "t": "img",
-      "src": "assets/img/diagram_09f0802fd0f082b8.svg",
-      "alt": "diagram"
+      "text": "Introduction"
      },
      {
       "t": "h3",
-      "text": "Additional benefits",
-      "id": "Additional-benefits"
-     },
-     {
-      "t": "p",
-      "html": "The additional utilities of a web crawler are as follows:"
+      "text": "Benefits of a web crawler"
      },
      {
       "t": "li",
-      "html": "**Web pages testing**: We use web crawlers to check the validity of the links and structures of web pages."
+      "html": "**Web page testing:** validating links and HTML structures."
      },
      {
       "t": "li",
-      "html": "**Web page monitoring**: We use web crawlers to monitor the content or structure updates on web pages."
+      "html": "**Web page monitoring:** tracking content or structure updates."
      },
      {
       "t": "li",
-      "html": "**Site mirroring**: Web crawlers are an effective way to mirror popular websites."
+      "html": "**Site mirroring:** creating mirrors of popular websites."
      },
      {
       "t": "li",
-      "html": "**Copyright infringement check**: Web crawlers fetch content and check for copyright infringement issues."
+      "html": "**Copyright infringement checks:** detecting unauthorized content usage."
      },
      {
-      "t": "p",
-      "html": "In this chapter, we’ll design a web crawler and evaluate how it fulfills the functional and non-functional requirements."
+      "t": "h3",
+      "text": "Challenges of a web crawler system design"
      },
      {
-      "t": "p",
-      "html": "The output of the crawling process is the data that’s the input for the subsequent processing phases—data cleaning, indexing, page relevance using algorithms like page ranks, and analytics. To learn about some of these subsequent stages, refer to our chapter on [distributed search](#/20/0)."
+      "t": "li",
+      "html": "**Crawler traps:** infinite loops caused by dynamic links or calendar pages."
+     },
+     {
+      "t": "li",
+      "html": "**Duplicate content:** repeatedly crawling the same pages wastes resources."
+     },
+     {
+      "t": "li",
+      "html": "**Rate limiting:** fetching too many pages from one domain overloads servers."
+     },
+     {
+      "t": "li",
+      "html": "**DNS lookup latency:** frequent DNS lookups slow the process down."
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** handling millions of seed URLs and distributing load across servers."
      },
      {
       "t": "h2",
-      "text": "How will we design a Web crawler?",
-      "id": "How-will-we-design-a-Web-crawler?"
+      "text": "Requirements"
+     },
+     {
+      "t": "h3",
+      "text": "Functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Crawling:** scour the web starting from a queue of seed URLs."
+     },
+     {
+      "t": "li",
+      "html": "**Storing:** extract and store content in a blob store for indexing and ranking."
+     },
+     {
+      "t": "li",
+      "html": "**Spam filtering:** classify fetched pages before indexing, keep each decision for re-evaluation."
+     },
+     {
+      "t": "li",
+      "html": "**Scheduling:** regularly schedule crawling to update records."
+     },
+     {
+      "t": "h3",
+      "text": "Non-functional requirements"
+     },
+     {
+      "t": "li",
+      "html": "**Scalability:** distributed and multithreaded to fetch billions of documents."
+     },
+     {
+      "t": "li",
+      "html": "**Extensibility:** support new protocols and file formats via modular extensions."
+     },
+     {
+      "t": "li",
+      "html": "**Consistency:** ensure data consistency across all crawling workers."
+     },
+     {
+      "t": "li",
+      "html": "**Performance:** self-throttle per domain (by time or count) to avoid overloading hosts."
+     },
+     {
+      "t": "li",
+      "html": "**Throughput under filtering:** spam classification must not slow crawling or break politeness."
+     },
+     {
+      "t": "h2",
+      "text": "Resource estimation"
+     },
+     {
+      "t": "h3",
+      "text": "Assumptions"
+     },
+     {
+      "t": "li",
+      "html": "Total web pages: **5 billion**."
+     },
+     {
+      "t": "li",
+      "html": "Text content per page: **2070 KB** (average page content)."
+     },
+     {
+      "t": "li",
+      "html": "Metadata per page: **500 bytes** (title and description)."
+     },
+     {
+      "t": "h3",
+      "text": "Storage estimation"
      },
      {
       "t": "p",
-      "html": "This chapter consists of four lessons that encompass the overall design of the web crawler system:"
+      "html": "Total storage per crawl = 5 Billion × (2070 KB + 500 B) ≈ **10.35 PB**."
      },
      {
-      "t": "li",
-      "html": "[**Requirements**:](#/) This lesson enlists the functional and non-functional requirements of the system and estimates calculations for various system parameters."
-     },
-     {
-      "t": "li",
-      "html": "[**Design**:](#/) This lesson analyzes a bottom-up approach for a web-crawling service. We get a detailed overview of all the individual components leading to a combined operational mechanism to meet the requirements."
-     },
-     {
-      "t": "li",
-      "html": "[**Improvements**:](#/) This lesson provides all the design improvements required to counter shortcomings, especially the crawler traps. These crawler traps include links with query parameters, internal links redirection, links holding infinite calendar pages, links for dynamic content generation, and links containing cyclic directories."
-     },
-     {
-      "t": "li",
-      "html": "[**Evaluation**:](#/) This lesson provides an in-depth evaluation of our design choices to check if they meet all the standards and requirements we expect from our design."
+      "t": "h3",
+      "text": "Traversal time"
      },
      {
       "t": "p",
-      "html": "Let’s begin with defining the requirements of a web crawler."
+      "html": "At an average HTTP traversal time of 60 ms, traversing 5 billion pages takes 5 Billion × 60 ms = 0.3 Billion seconds ≈ **9.5 years** on a single instance. To finish in one day we need a multi-worker architecture."
+     },
+     {
+      "t": "h3",
+      "text": "Server estimation"
+     },
+     {
+      "t": "p",
+      "html": "One server takes 9.5 years × 365 ≈ **3,468 days**, so we need **3,468 servers** to complete the task in a single day (a case for multi-threaded servers)."
+     },
+     {
+      "t": "h3",
+      "text": "Bandwidth estimation"
+     },
+     {
+      "t": "p",
+      "html": "Processing 10.35 PB per day needs 10.35 PB / 86,400 s ≈ 120 GB/s ≈ **960 Gb/s**. Across 3,468 servers that is ≈ **277 Mb/s per server**."
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Metric",
+        "Value"
+       ],
+       [
+        "Number of web pages",
+        "5 Billion"
+       ],
+       [
+        "Text content per page",
+        "2070 KB"
+       ],
+       [
+        "Metadata per page",
+        "500 Bytes"
+       ],
+       [
+        "Total storage",
+        "10.35 PB"
+       ],
+       [
+        "Traversal time (1 server)",
+        "9.5 Years"
+       ],
+       [
+        "Servers for 1-day traversal",
+        "3,468"
+       ],
+       [
+        "Bandwidth",
+        "≈ 958 Gb/s"
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Building blocks"
+     },
+     {
+      "t": "li",
+      "html": "**Scheduler:** schedules crawling events for URLs."
+     },
+     {
+      "t": "li",
+      "html": "**DNS:** resolves IP addresses."
+     },
+     {
+      "t": "li",
+      "html": "**Cache:** stores fetched documents for quick access."
+     },
+     {
+      "t": "li",
+      "html": "**Blob store:** stores crawled content."
+     },
+     {
+      "t": "li",
+      "html": "**HTML fetcher:** connects to hosts to download content."
+     },
+     {
+      "t": "li",
+      "html": "**Service host:** manages worker instances."
+     },
+     {
+      "t": "li",
+      "html": "**Extractor:** parses URLs and documents from pages."
+     },
+     {
+      "t": "li",
+      "html": "**Duplicate eliminator:** deduplicates URLs and documents."
+     },
+     {
+      "t": "h2",
+      "text": "Design"
+     },
+     {
+      "t": "h3",
+      "text": "Components"
+     },
+     {
+      "t": "li",
+      "html": "**Scheduler:** a priority queue (URL frontier) plus a relational database. The queue orders URLs by **priority** and **update frequency**; the database stores all URLs with those two parameters, populated from user-added URLs and the crawler's extracted URLs."
+     },
+     {
+      "t": "li",
+      "html": "**DNS resolver:** maps hostnames to IPs, caching frequently used IPs to reduce latency."
+     },
+     {
+      "t": "li",
+      "html": "**HTML fetcher:** downloads content from the host; primarily HTTP but extendable to other protocols."
+     },
+     {
+      "t": "li",
+      "html": "**Service host:** the brain—manages the multi-worker architecture, resolves IPs via DNS, and triggers the HTML fetcher."
+     },
+     {
+      "t": "li",
+      "html": "**Extractor:** parses pages, sends URLs to the scheduler and content to the Document Input Stream (DIS, e.g., Redis); verified content goes to the blob store."
+     },
+     {
+      "t": "li",
+      "html": "**Duplicate eliminator:** checksums each URL and document and compares against stored checksums; matches are discarded, new ones are stored."
+     },
+     {
+      "t": "li",
+      "html": "**Blob store:** distributed storage for large volumes of unstructured crawled content."
+     },
+     {
+      "t": "h3",
+      "text": "Workflow"
+     },
+     {
+      "t": "li",
+      "html": "**Assignment:** the service host loads a URL from the frontier and assigns it to a worker."
+     },
+     {
+      "t": "li",
+      "html": "**DNS resolution:** the worker resolves the URL, checking the cache first."
+     },
+     {
+      "t": "li",
+      "html": "**Fetch:** the HTML fetcher opens communication with the host using the resolved IP."
+     },
+     {
+      "t": "li",
+      "html": "**Extraction:** the worker extracts URLs and the HTML document, placing the document in a cache."
+     },
+     {
+      "t": "li",
+      "html": "**Dedup testing:** checksums of URL and document are compared; duplicates are discarded, unique ones proceed to spam classification."
+     },
+     {
+      "t": "li",
+      "html": "**Spam classification:** pages that pass dedup are queued; a classifier scores each page and only accepted pages continue to storage."
+     },
+     {
+      "t": "li",
+      "html": "**Content storing:** new URLs go to the scheduler (with priority and recrawl frequency); accepted document content is written to the database."
+     },
+     {
+      "t": "li",
+      "html": "**Recrawling:** the cycle repeats until the frontier is empty; enqueuing depends on priority and periodicity."
+     },
+     {
+      "t": "h2",
+      "text": "Design improvements"
+     },
+     {
+      "t": "li",
+      "html": "**Protocols:** add modules to the HTML fetcher for other protocols (e.g., FTP), selected by URL scheme."
+     },
+     {
+      "t": "li",
+      "html": "**Media:** add extractor modules for non-text media (images, video) from the DIS, stored in the blob store."
+     },
+     {
+      "t": "li",
+      "html": "**Work distribution:** assign whole domains to workers by hashing the hostname (prevents redundant crawling, enables reverse URL indexing), divide URL ranges, or crawl per URL with collision coordination."
+     },
+     {
+      "t": "h2",
+      "text": "Crawler traps"
+     },
+     {
+      "t": "p",
+      "html": "A crawler trap is a URL structure that causes indefinite crawling and exhausts resources. Traps are often accidental (poor site structure) but can be malicious; they waste throughput and hurt SEO."
+     },
+     {
+      "t": "h3",
+      "text": "Classification"
+     },
+     {
+      "t": "li",
+      "html": "Query parameters creating useless page variations."
+     },
+     {
+      "t": "li",
+      "html": "Internal links forming infinite redirection loops."
+     },
+     {
+      "t": "li",
+      "html": "Calendar pages with infinite date combinations."
+     },
+     {
+      "t": "li",
+      "html": "Dynamic content generated from queries."
+     },
+     {
+      "t": "li",
+      "html": "Cyclic directories (e.g., `/first/second/first/second/...`)."
+     },
+     {
+      "t": "h3",
+      "text": "Identification"
+     },
+     {
+      "t": "li",
+      "html": "Analyze the URL scheme for patterns such as cyclic directories."
+     },
+     {
+      "t": "li",
+      "html": "Flag domains with an implausible number of pages."
+     },
+     {
+      "t": "h3",
+      "text": "Solution"
+     },
+     {
+      "t": "li",
+      "html": "**Application logic:** cap crawling per domain by page count or depth; mark no-go areas."
+     },
+     {
+      "t": "li",
+      "html": "**Robots exclusion protocol:** fetch and obey `robots.txt` (allowed pages, revisit frequency)."
+     },
+     {
+      "t": "li",
+      "html": "**Politeness:** adjust crawl speed to a domain's time-to-first-byte; slower servers get slower crawls."
+     },
+     {
+      "t": "h2",
+      "text": "AI-powered spam filtering before indexing"
+     },
+     {
+      "t": "p",
+      "html": "Many pages exist only to manipulate search rankings through keyword stuffing, scraped content, or hidden links. Dedup only catches exact copies; a spam page can be original and still be spam, so detection needs a **classifier** trained on labeled examples (page structure, text quality, link behavior)."
+     },
+     {
+      "t": "li",
+      "html": "**Asynchronous classification:** after dedup, pages go on a classification queue consumed by a separate pool of classifier workers, so fetching and politeness are unaffected; if classifiers fall behind, pages wait rather than being lost."
+     },
+     {
+      "t": "li",
+      "html": "**Scores and policy:** the classifier returns a spam probability; a policy maps it to **index** (low score), **exclude** (very high), or **defer/review** (uncertain, stored for recheck)."
+     },
+     {
+      "t": "li",
+      "html": "**Decision records:** store the decision, score, and model version with each URL so pages can be re-queued on recrawl or model upgrade, and results are reproducible."
+     },
+     {
+      "t": "h2",
+      "text": "Crawling responsibly for AI training data"
+     },
+     {
+      "t": "p",
+      "html": "Crawlers now also collect text to train and ground large language models. AI crawlers such as OpenAI's GPTBot are controlled via robots.txt by user agent, and tokens like Google-Extended opt a site out of AI training without affecting search indexing. The design applies rules per user agent, records which policy allowed each page, rechecks before use, and filters out personal data and low-quality or duplicate text before training."
+     },
+     {
+      "t": "h2",
+      "text": "Requirements compliance"
+     },
+     {
+      "t": "table",
+      "rows": [
+       [
+        "Requirement",
+        "Techniques"
+       ],
+       [
+        "Scalability",
+        "Add/remove servers on demand; consistent hashing; regular S3 backups."
+       ],
+       [
+        "Extensibility",
+        "New protocol modules in the HTML fetcher; new MIME modules in the extractor."
+       ],
+       [
+        "Consistency",
+        "Checksums of URLs and documents compared against stored values."
+       ],
+       [
+        "Spam filtering",
+        "Async classification queue off the fetch path; defer uncertain pages; store score + model version."
+       ],
+       [
+        "Performance",
+        "More workers; blob storage; high precedence for robots.txt; self-throttling."
+       ],
+       [
+        "Scheduling",
+        "Default per-URL recrawl frequency, or separate priority queues."
+       ]
+      ]
+     },
+     {
+      "t": "h2",
+      "text": "Conclusion"
+     },
+     {
+      "t": "p",
+      "html": "The web crawler is a multi-worker, microservices design. Its noteworthy features are: identification and handling of crawler traps; extensible HTML fetching and content extraction modules; and spam classification before indexing that runs off the fetch path so throughput and politeness are unaffected."
      }
     ],
     "href": "/courses/grokking-the-system-design-interview/system-design-web-crawler",
-    "locked": null,
+    "locked": false,
     "premium": false
    },
    {
