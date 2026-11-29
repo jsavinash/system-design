@@ -35517,6 +35517,10 @@
       "html": "A **web crawler** is a bot that systematically scours the World Wide Web for content, starting from a pool of seed URLs and saving what it finds in data stores for later use. It is the foundation of search engines: crawlers fetch pages, parse content, and extract URLs for further crawling, feeding downstream stages such as data cleaning, indexing, relevance scoring (e.g., PageRank), URL frontier management, and analytics. This lesson focuses on the crawler itself, excluding indexing and ranking."
      },
      {
+      "t": "p",
+      "html": "This lesson focuses on the crawler itself; for the downstream stages (indexing and ranking), refer to the chapter on distributed search."
+     },
+     {
       "t": "h2",
       "text": "Introduction"
      },
@@ -35565,6 +35569,10 @@
       "html": "**Scalability:** handling millions of seed URLs and distributing load across servers."
      },
      {
+      "t": "p",
+      "html": "A web crawler is a common interview topic. Interviewers often ask: How would you design a scalable crawler using Redis for caching and AWS for infrastructure? How would you handle request timeouts and website rate limits? What optimization strategies would you use for parsers and fetchers at FAANG scale? How do metrics like response time and cache hit rate help evaluate performance?"
+     },
+     {
       "t": "h2",
       "text": "Requirements"
      },
@@ -35589,6 +35597,10 @@
       "html": "**Scheduling:** regularly schedule crawling to update records."
      },
      {
+      "t": "quote",
+      "html": "**Point to ponder:** Where do the seed URLs come from? They come from the user's added URLs (seed and runtime-added) and from the URLs the crawler itself extracts."
+     },
+     {
       "t": "h3",
       "text": "Non-functional requirements"
      },
@@ -35611,6 +35623,10 @@
      {
       "t": "li",
       "html": "**Throughput under filtering:** spam classification must not slow crawling or break politeness."
+     },
+     {
+      "t": "quote",
+      "html": "**Tip — Improved UI:** support customized, on-demand crawling beyond routine schedules."
      },
      {
       "t": "h2",
@@ -35774,6 +35790,10 @@
       "html": "**Blob store:** distributed storage for large volumes of unstructured crawled content."
      },
      {
+      "t": "quote",
+      "html": "**Point to ponder:** Can we estimate the size of the priority queue? What are the pros and cons of a centralized versus a distributed priority queue?"
+     },
+     {
       "t": "h3",
       "text": "Workflow"
      },
@@ -35808,6 +35828,14 @@
      {
       "t": "li",
       "html": "**Recrawling:** the cycle repeats until the frontier is empty; enqueuing depends on priority and periodicity."
+     },
+     {
+      "t": "quote",
+      "html": "**Point to ponder:** Can we use DFS instead of BFS?"
+     },
+     {
+      "t": "p",
+      "html": "Given the microservices architecture, the design can use client-side load balancing to distribute requests across crawler instances."
      },
      {
       "t": "h2",
